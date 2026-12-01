@@ -65,6 +65,22 @@ change an answer. To take a new one, move the bound and the lock together to
 the `[platform]` version in SemOps System's `versions.toml`, which is the pin
 every consumer shares, and run the parity tests on it before releasing.
 
+## Direction: SemOps System is the suite's tooling
+
+The standing goal is for SemOps System to be the main, and eventually the
+only, RDF tooling in this suite: HOLOS for SPARQL and storage, the SHACL
+engine for shapes, tarka for triplifying, and the embedded check registry.
+Every change should move toward that and none away from it. Nothing new goes
+through rdflib, owlrl, pyshacl, pyoxigraph or Jena.
+
+What is still off SemOps, and why, is in `docs/ARCHITECTURE.md` under "What
+rdflib still does". Re-measure it against the installed `semops-system`
+before relying on it, and when a release closes a gap, move the job across
+and update that section. Where SemOps has no equivalent (OWL-RL, OWL 2 DL
+reasoning), say so plainly and keep the capability. pyshacl, pyoxigraph and
+oxi-gen are dev-only parity oracles that test SemOps' answers. Removing them
+removes that evidence, so ask first.
+
 ## Severity
 
 A check's severity is declared twice and the two must agree: `sh:resultSeverity`

@@ -9,6 +9,7 @@ just a hand-written approximation.
 """
 import rdflib
 
+from ontology_suite import config
 from ontology_suite.dataquality import data_quality as dq
 
 FOAF_NAME_ONTOLOGY = """
@@ -72,12 +73,14 @@ def test_rdfs_resource_range_accepts_any_object():
 
 def test_real_foaf_name_and_mbox_produce_no_false_conformance_violations():
     """The actual reported scenario, against the real fetched foaf.rdf --
-    not just a hand-written approximation of what FOAF declares."""
-    import os
-    foaf_path = "C:/repos/testPyPI_shacl/semops_manual/reference_vocab/foaf.rdf"
-    if not os.path.isfile(foaf_path):
-        import pytest
-        pytest.skip("real foaf.rdf fixture not present in this environment")
+    not just a hand-written approximation of what FOAF declares.
+
+    The fixture is the copy the Acme Robotics example ships. This test used to
+    read it from an absolute path into another checkout on one machine, so it
+    skipped everywhere else -- including CI -- and stopped running on that
+    machine too once the checkouts moved. The two copies differ only in line
+    endings (the same 631 triples)."""
+    foaf_path = config.DEFAULT_EXAMPLES_DIR / "acme_robotics" / "reference_vocab" / "foaf.rdf"
     ont = rdflib.Graph().parse(foaf_path)
     decl = dq.ontology_declarations(ont)
     data = rdflib.Graph().parse(data="""
