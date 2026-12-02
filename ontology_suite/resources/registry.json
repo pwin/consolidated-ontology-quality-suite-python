@@ -359,7 +359,7 @@
       "metric": "post-closure logical consistency",
       "default_severity": "Violation",
       "title": "Individual in two disjoint classes (post-closure)",
-      "description": "After owlrl RDFS/OWL2-RL closure, an individual is a member of two classes declared owl:disjointWith each other. Unlike LOG-001 (which catches a class asserted disjoint with its own ancestor at the schema level), this is an instance-level contradiction that may only become visible once subclass/equivalence entailments are materialized.",
+      "description": "After the RDFS/OWL2-RL closure, an individual is a member of two classes declared owl:disjointWith each other. Unlike LOG-001 (which catches a class asserted disjoint with its own ancestor at the schema level), this is an instance-level contradiction that may only become visible once subclass/equivalence entailments are materialized.",
       "remediation": "Either the disjointness axiom is wrong, the individual's typing is wrong, or an upstream subclass/equivalence axiom is entailing an unintended type -- trace the closure to find which.",
       "cucumber_feature": "Reasoning",
       "cucumber_scenario": "No individual is entailed to be a member of two disjoint classes"
@@ -392,8 +392,8 @@
       "metric": "post-closure logical consistency",
       "default_severity": "Violation",
       "title": "Individual inferred to be a member of owl:Nothing",
-      "description": "After owlrl closure, an individual is typed owl:Nothing, the empty class -- a direct sign that at least one class it is typed with is unsatisfiable given the ontology's axioms.",
-      "remediation": "Pair this suite with a real OWL2 DL reasoner (see docs/REASONING.md) to identify exactly which class is unsatisfiable and why; owlrl's rule-based closure can detect that something is wrong but not always explain the minimal contradicting axiom set.",
+      "description": "After the RDFS/OWL2-RL closure, an individual is typed owl:Nothing, the empty class -- a direct sign that at least one class it is typed with is unsatisfiable given the ontology's axioms.",
+      "remediation": "Pair this suite with a real OWL2 DL reasoner (see docs/REASONING.md) to identify exactly which class is unsatisfiable and why; a rule-based OWL2-RL closure can detect that something is wrong but not always explain the minimal contradicting axiom set.",
       "cucumber_feature": "Reasoning",
       "cucumber_scenario": "No individual is inferred to be a member of owl:Nothing"
     },
@@ -447,8 +447,8 @@
       "metric": "OWL2 profile expressiveness",
       "default_severity": "Info",
       "title": "Ontology exceeds the OWL2 RL profile",
-      "description": "The ontology uses at least one construct not permitted in OWL2 RL (e.g. existentials or unions in a superclass position, or disjointness/cardinality combinations outside RL's rule-friendly forms). Informational only -- this suite's own owlrl-based reasoning backend is itself an RL-rule engine, so a non-RL ontology is exactly the case where its closure will be incomplete.",
-      "remediation": "If rule-based reasoning (owlrl, or any OWL2 RL engine) needs to be complete for this ontology, see docs/REASONING.md for the specific constructs found and the axioms to revise or drop.",
+      "description": "The ontology uses at least one construct not permitted in OWL2 RL (e.g. existentials or unions in a superclass position, or disjointness/cardinality combinations outside RL's rule-friendly forms). Informational only -- this suite's own reasoning backend computes an OWL2-RL closure, itself a rule engine, so a non-RL ontology is exactly the case where its closure will be incomplete.",
+      "remediation": "If rule-based reasoning (any OWL2 RL engine, this suite's included) needs to be complete for this ontology, see docs/REASONING.md for the specific constructs found and the axioms to revise or drop.",
       "cucumber_feature": "Reasoning",
       "cucumber_scenario": "Report which OWL2 RL-incompatible constructs, if any, the ontology uses"
     },
@@ -459,7 +459,7 @@
       "default_severity": "Violation",
       "title": "Ontology found inconsistent by an external DL reasoner",
       "description": "A full OWL2 DL reasoner (HermiT/Pellet via owlready2, or another configured backend) reported the ontology (plus data, if included) as logically inconsistent -- there is no model that satisfies every axiom simultaneously.",
-      "remediation": "Consult the reasoner's explanation (owlready2 exposes justification support) to find the minimal contradicting axiom set; owlrl's pattern-based REA-00x checks may already surface part of the same contradiction.",
+      "remediation": "Consult the reasoner's explanation (owlready2 exposes justification support) to find the minimal contradicting axiom set; the pattern-based REA-00x checks over the OWL2-RL closure may already surface part of the same contradiction.",
       "cucumber_feature": "Reasoning",
       "cucumber_scenario": "The ontology is logically consistent according to a real OWL2 DL reasoner"
     },
@@ -479,8 +479,8 @@
       "category": "reasoning",
       "metric": "external DL reasoner availability",
       "default_severity": "Info",
-      "title": "External DL reasoner unavailable -- only owlrl-based checks ran",
-      "description": "No external OWL2 DL reasoner (owlready2 + HermiT/Pellet, or a configured ELK endpoint) was available in this environment, so only the always-on owlrl RDFS/OWL2-RL closure and pattern checks (REA-001..004, LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be genuinely unsatisfiable without any of them firing.",
+      "title": "External DL reasoner unavailable -- only the OWL2-RL closure checks ran",
+      "description": "No external OWL2 DL reasoner (owlready2 + HermiT/Pellet, or a configured ELK endpoint) was available in this environment, so only the always-on RDFS/OWL2-RL closure and pattern checks (REA-001..004, LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be genuinely unsatisfiable without any of them firing.",
       "remediation": "Install owlready2 plus a Java reasoner (HermiT ships with owlready2's default `sync_reasoner()`) if you need complete OWL2 DL consistency/satisfiability checking; see docs/REASONING.md.",
       "cucumber_feature": "Reasoning",
       "cucumber_scenario": "Report clearly when full DL reasoning was skipped, rather than silently only running the sound-but-incomplete checks"

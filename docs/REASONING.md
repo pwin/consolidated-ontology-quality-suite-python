@@ -117,7 +117,7 @@ prove a class unsatisfiable even when no RL rule fires.
 
 Every entry point degrades gracefully rather than raising:
 
-- `owlready2` not installed -> `REA-022` (Info): "only owlrl-based checks ran."
+- `owlready2` not installed -> `REA-022` (Info): "only the OWL2-RL closure checks ran."
 - `owlready2` installed but the reasoner invocation fails (no Java, an
   unsupported datatype, etc.) -> the same `REA-022`, with the specific
   failure in the message.
