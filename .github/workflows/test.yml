@@ -1,0 +1,85 @@
+name: Tests
+
+# Runs the test suite on every push to main and every pull request that could
+# change its answer.
+#
+# Until this workflow, nothing in CI ran pytest. "Lock" checks the lock,
+# "Validate notebooks" executes the three notebooks, and "Publish" builds and
+# smoke-tests an install. The tests ran only where someone ran them by hand,
+# in a working copy that had been around a long time. That is how
+# test_data_quality's real-FOAF test came to read its fixture from an
+# absolute path on one machine: it passed there and skipped everywhere else,
+# and nothing reported either. The first Linux run of these steps, before
+# this file was merged, found docs/check-registry.html crediting STR-003 to
+# the wrong shapes file, in a way that only showed up on Linux.
+#
+# The matrix is the lowest and highest Python that pyproject.toml claims, on
+# Linux and Windows. Most installs run on Linux, and nobody ran the tests
+# there. The suite is developed on Windows, and a clean checkout catches what
+# a long-lived working copy hides. `uv sync --locked` installs exactly what
+# uv.lock records, including the parity oracles (pyshacl, pyoxigraph). If the
+# lock is stale it fails instead of re-resolving; "Lock" explains why that
+# matters.
+#
+# Some tests skip here by design. -rfEs prints each skip with its reason, as
+# well as each failure and error. -rs alone would replace pytest's default
+# -rfE and drop failures from the summary.
+#   - the registry and comment-stripping parity tests need a checkout of the
+#     VS Code extension beside this repo (or ONTOLOGY_SUITE_WEBAPP);
+#   - the tarka-vs-oxi-gen comparisons need a built oxi-gen (or
+#     ONTOLOGY_SUITE_OXI_GEN_BIN);
+#   - on Windows, the class-diagram render needs Graphviz `dot`. The Linux
+#     jobs install it, because there it costs seconds.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ontology_suite/**"
+      - "tests/**"
+      - "examples/**"
+      - "docs/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/test.yml"
+  pull_request:
+    paths:
+      - "ontology_suite/**"
+      - "tests/**"
+      - "examples/**"
+      - "docs/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request supersedes the run in progress. On main every
+# commit keeps its own result.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    env:
+      # uv finds this Python on the runner or downloads it.
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - name: Install Graphviz
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest -rfEs
