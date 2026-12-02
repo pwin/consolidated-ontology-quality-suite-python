@@ -104,11 +104,11 @@ this is the axis most often left on a shallower setting than intended.
 
 | Control | Options | What it does |
 |---|---|---|
-| `--reasoner` | `auto` (default), `owlrl-only`, `hermit`, `pellet`, `none` | `auto` runs the always-on owlrl RDFS/OWL2-RL closure *and* an external DL reasoner if one is installed. `owlrl-only` skips the external one deliberately -- faster and fully deterministic, which is why gates use it |
+| `--reasoner` | `auto` (default), `owlrl-only`, `hermit`, `pellet`, `none` | `auto` runs the always-on RDFS/OWL2-RL closure (computed by HOLOS) *and* an external DL reasoner if one is installed. `owlrl-only` skips the external one deliberately -- faster and fully deterministic, which is why gates use it |
 | `--inference` | `none` (default), `rdfs` | materialises an RDFS closure before the checks run, so entailed triples are visible to them. Applied once to the graph both formulations read |
 | `--profile` | `EL`, `QL`, `RL` (repeatable) | **off by default.** No OWL2 profile violation is reported (`REA-010/011/012`) unless you ask for a profile explicitly |
 
-The owlrl closure and its pattern checks (`REA-001..004`, `LOG-001..007`)
+The OWL2-RL closure and its pattern checks (`REA-001..004`, `LOG-001..007`)
 are sound but *not complete* for OWL2 DL: a class can be genuinely
 unsatisfiable without any of them firing. That is what the external DL
 reasoner adds, and when it cannot run you get `REA-022` saying so
@@ -176,7 +176,7 @@ ontology-quality-suite ontology --ontology examples/ontology/domain.ttl --out-di
 ```
 
 Open `out/review/report.html`. This alone gets you OntoQA/OQuaRE metrics,
-lint flags, documentation-coverage checks, and (always-on) owlrl-based
+lint flags, documentation-coverage checks, and (always-on) OWL2-RL closure
 consistency checking -- no data, no CSVs, nothing else needed.
 
 Want the full 61-check registry too (structural/style/data-quality checks
@@ -225,7 +225,7 @@ instead of a real reasoner run. Pellet has no such restriction and
 correctly finds the same contradiction (`REA-020`/`REA-021`) against this
 exact fixture, unmodified -- verified above. See `docs/REASONING.md` for
 exactly what each backend catches and its limits (sound-but-incomplete
-owlrl vs. complete-but-optional HermiT/Pellet), and this exact `xsd:date`
+OWL2-RL closure vs. complete-but-optional HermiT/Pellet), and this exact `xsd:date`
 gotcha specifically.
 
 **Python API**, if you're scripting this rather than using the CLI:
@@ -740,7 +740,7 @@ fits (`docs/EXTENDING.md` has the full walkthrough, including the
    graph pattern over one merged graph. Add a `registry.json` entry and a
    `sparql/<category>/<id>.rq` file; nothing else to wire up.
 2. **Rerunning an existing check against a transformed graph** (e.g. an
-   owlrl closure) -- same as (1), just placed under `sparql/reasoning/`.
+   OWL2-RL closure) -- same as (1), just placed under `sparql/reasoning/`.
 3. **A native Python check** -- when there's no single graph to
    pattern-match (OWL2 profile membership, a real DL reasoner's output,
    comparing against a *separate* ontology's declarations). Still needs a

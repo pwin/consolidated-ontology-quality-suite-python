@@ -58,15 +58,19 @@ otherwise:
 
 ### 1. `reasoning/backends/owlrl_backend.py` -- always on
 
-Pure Python (the `owlrl` package, a hard dependency). Materializes an
-RDFS/OWL2-RL deductive closure of the graph, then reruns
+HOLOS materializes an RDFS/OWL2-RL deductive closure of the graph
+(`Store.entail(profile="owl-rl")`, in `semops-system` since 0.32.0; the
+`owlrl` package did this until then). The backend then reruns
 `sparql/logical/closure-safe/*.rq` and `sparql/reasoning/REA-00x.rq`
 against the *closed* graph -- so a contradiction that only becomes visible
 after inference (an individual's disjoint-class membership entailed via a
 subclass chain, for instance) surfaces, not just directly-asserted ones.
+The two closures gave identical findings on every fixture compared, and
+`tests/test_owl_rl_parity.py` keeps owlrl running against HOLOS to say so --
+see "OWL 2 RL is HOLOS's since 0.32.0" in docs/ARCHITECTURE.md.
 
-**Sound but not complete** for full OWL2 DL: owlrl implements the OWL2 RL
-rule set, a deliberately tractable fragment (see the profile table above).
+**Sound but not complete** for full OWL2 DL: OWL2 RL is a deliberately
+tractable fragment (see the profile table above).
 A class can be genuinely unsatisfiable in full OWL2 DL without any RL rule
 ever firing -- `REA-004` (an individual inferred into `owl:Nothing`) will
 catch many real cases, but its absence is not a consistency proof.
@@ -152,7 +156,7 @@ if you touch this file:
    fixture that avoids the datatype so the reasoner can actually complete.
 
 `--reasoner auto` (the default across every CLI subcommand that takes
-reasoning options) always runs owlrl and attempts the external backend;
+reasoning options) always runs the OWL2-RL closure and attempts the external backend;
 `--reasoner owlrl-only` skips the external attempt entirely (useful in CI
 environments where you don't want a `REA-022` info-noise finding just
 because Java isn't installed there); `--reasoner hermit`/`--reasoner

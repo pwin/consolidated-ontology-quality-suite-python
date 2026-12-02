@@ -1,45 +1,67 @@
-"""Always-available reasoning backend: materializes an RDFS/OWL2-RL closure
-via the ``owlrl`` package, then reruns this suite's own pattern-based
-contradiction checks against the closure -- so entailed contradictions
-surface (e.g. an individual's disjoint-class membership only implied via a
-subclass chain), not just directly-asserted ones.
+"""Always-available reasoning backend: materializes an RDFS/OWL 2 RL closure,
+then reruns this suite's own pattern-based contradiction checks against the
+closure -- so entailed contradictions surface (e.g. an individual's
+disjoint-class membership only implied via a subclass chain), not just
+directly-asserted ones.
 
 This is sound (every finding is a genuine entailment) but not complete for
-full OWL2 DL: owlrl implements the OWL2 RL rule set, which is deliberately a
-tractable fragment (see ``reasoning/profile.py``) -- a class can be genuinely
-unsatisfiable in full OWL2 DL without any RL rule ever firing. Pair with
-``external_backend.py`` for a real DL reasoner when that matters.
+full OWL2 DL: OWL 2 RL is deliberately a tractable fragment (see
+``reasoning/profile.py``) -- a class can be genuinely unsatisfiable in full
+OWL2 DL without any RL rule ever firing. Pair with ``external_backend.py`` for
+a real DL reasoner when that matters.
 
-WHY THIS IS STILL ``owlrl`` AND NOT SEMOPS
-------------------------------------------
-Everything else in this suite has moved onto ``semops-system``: SPARQL to
-HOLOS, SHACL to the SHACL engine, tabular input to tarka. This backend has
-not, because there is nothing to move it to yet.
+HOLOS COMPUTES THE CLOSURE, NOT ``owlrl``
+-----------------------------------------
+Until semops-system 0.32.0 this module ran the ``owlrl`` package, because
+SemOps had no OWL 2 RL to offer from Python. 0.32.0 added
+``Store.entail(profile="owl-rl")``: the OWL 2 RL/RDF rules of the OWL 2
+Profiles recommendation on top of RDFS. So the closure is now HOLOS's, like
+the SPARQL the checks run on.
 
-HOLOS's own design documents RDFS and OWL-RL profiles in its rule engine, so
-this looks like it should already be available. Checked against the installed
-``semops-system`` 0.31.1 rather than taken on trust: the SHACL engine's
-``inference`` parameter accepts ``none``, ``rdfs``, ``rules`` and
-``rules-iterated``, and anything else raises ``ValueError: unknown
-inference``. There is no ``owlrl`` symbol anywhere in the package.
+Measured before the switch, running this backend's checks over each closure:
 
-``rules`` is not a substitute. It materialises SHACL-AF ``sh:rule`` -- it runs
-whatever rules a shapes graph happens to declare -- which is a different thing
-from entailing the OWL-RL rule set over an arbitrary ontology. ``rdfs`` is a
-real but much weaker closure: it would lose every finding that depends on an
-OWL axiom, which is most of what this backend exists to catch.
+- identical findings on all six example ontologies, the vehicle ontology with
+  gist 14.1.0 imported among them -- 0.6 s against owlrl's 6.2 s there;
+- identical findings on 31 contradictions written to need entailment:
+  subclass chains, domain and range, inverses, ``owl:sameAs``, functional and
+  inverse-functional properties, intersections, unions, ``hasValue``,
+  ``someValuesFrom``, ``allValuesFrom``, property chains, equivalence,
+  sub-properties, symmetric and transitive properties, ``owl:Nothing``, and
+  two consistent controls. ``tests/test_owl_rl_parity.py`` keeps that
+  comparison running.
 
-So this stays on ``owlrl`` until SemOps exposes OWL-RL from Python, and the
-gap is recorded in docs/ARCHITECTURE.md rather than left to be rediscovered.
+The closures themselves differ in two ways, neither of which reaches a
+finding. HOLOS leaves out every term ``owl:sameAs`` itself, as RDFS leaves
+out rdfs4, and owlrl's rules about literals, which RDF cannot write as
+subjects. The suite dropped those already on the way into HOLOS -- 1,773 of
+the vehicle closure's 10,176 triples (``HolosSession.skipped``). So the
+closure is now plain RDF from the start.
+
+``owlrl`` stays as a development dependency, as pyshacl and pyoxigraph do for
+the other two engines: its job now is to disagree with HOLOS when HOLOS is
+wrong.
+
+The names are kept: this module, ``materialize_closure``,
+``run_owlrl_checks``, the ``owlrl-only`` reasoner choice and the
+``owlrl-closure`` source tag. Scripts and reports refer to them, and here
+"owlrl" names the OWL 2 RL closure rather than the package.
+
+Not used yet: the inconsistencies ``entail`` reports, each with the rule
+that concluded false. Two of the 31 cases are contradictions none of these
+checks catch under either engine -- an individual in a class and its
+``owl:complementOf`` (rule ``cls-com``), and a functional property forcing
+``owl:sameAs`` onto two ``owl:differentFrom`` individuals (``eq-diff1``) --
+and HOLOS reports both. Surfacing them is a new finding, which needs a
+registry entry in all three copies of the registry.
 """
 from __future__ import annotations
 
 from pathlib import Path
 from typing import List, Tuple
 
-from owlrl import DeductiveClosure, OWLRL_Semantics
 from rdflib import Graph
 
+from ...checks.holos_sparql import HolosSession
 from ...checks.merge import ResultRow, build_unified_results
 from ...checks.registry import Registry
 from ...checks.sparql_runner import SparqlCheckOutcome, run_sparql_checks
@@ -47,22 +69,20 @@ from ...checks.sparql_runner import SparqlCheckOutcome, run_sparql_checks
 
 def materialize_closure(graph: Graph) -> Graph:
     """Return a new graph containing ``graph``'s triples plus everything
-    entailed by OWL2 RL rules (with RDFS closure folded in)."""
-    closure = Graph()
+    entailed by OWL 2 RL rules (with the RDFS closure folded in), as HOLOS
+    materialises them."""
+    with HolosSession(graph) as session:
+        session.entail("owl-rl")
+        closure = session.graph()
     for prefix, ns in graph.namespaces():
         closure.bind(prefix, ns)
-    for triple in graph:
-        closure.add(triple)
-    DeductiveClosure(
-        OWLRL_Semantics, rdfs_closure=True, axiomatic_triples=False, datatype_axioms=False
-    ).expand(closure)
     return closure
 
 
 def run_owlrl_checks(
     graph: Graph, registry: Registry, sparql_dirs: List[str | Path]
 ) -> Tuple[List[ResultRow], List[SparqlCheckOutcome]]:
-    """Materialize the owlrl closure of ``graph``, then run every ``.rq``
+    """Materialize the OWL 2 RL closure of ``graph``, then run every ``.rq``
     check under each of ``sparql_dirs`` (typically ``sparql/logical`` and
     ``sparql/reasoning``) against the closure.
 

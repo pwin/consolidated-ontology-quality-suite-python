@@ -48,12 +48,15 @@ that was reproducible has stopped being so.
 """
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
 from typing import List
 
 from rdflib import BNode, Graph, URIRef
 from semops_system import holos as holosdb
+
+#: Every triple in the store, from the default graph and every named one --
+#: which after `HolosSession.entail` includes the graph the engine writes its
+#: entailments into.
+_EVERY_GRAPH = "CONSTRUCT { ?s ?p ?o } WHERE { { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } }"
 
 
 def _is_rdf(triple) -> bool:
@@ -98,11 +101,12 @@ class HolosSession:
         self._quads = self._transfer(graph)
 
     def _transfer(self, graph: Graph) -> int:
-        """Serialise the rdflib graph into holosdb, via N-Triples on disk.
+        """Serialise the rdflib graph into holosdb as N-Triples text.
 
-        The bindings load from a path, so this writes a temporary file rather
-        than passing a buffer. The file is N-Triples because it is the format
-        both sides agree on exactly and streams line by line.
+        N-Triples because it is the format both sides agree on exactly. Until
+        semops-system 0.32.0 the bindings could only load from a path, so this
+        wrote the text to a temporary directory on every run and loaded the
+        file. `Store.load_text` takes the string itself.
 
         Triples that are not RDF are left out -- see `_is_rdf`, and `skipped`
         for how many.
@@ -131,10 +135,7 @@ class HolosSession:
         else:
             payload = graph.serialize(format="nt")
 
-        with tempfile.TemporaryDirectory(prefix="oqs-holos-") as tmp:
-            path = Path(tmp) / "graph.nt"
-            path.write_text(payload, encoding="utf-8")
-            return self._store.load(str(path))
+        return self._store.load_text(payload, format="ntriples")
 
     @property
     def quads(self) -> int:
@@ -186,6 +187,33 @@ class HolosSession:
         lines: List[str] = [f"{t} ." for t in triples]
         out.parse(data="\n".join(lines), format="nt")
         return out
+
+    def entail(self, profile: str = "rdfs") -> dict:
+        """Materialise ``profile``'s entailments into the store.
+
+        ``"rdfs"`` or ``"owl-rl"``. The engine writes what it derives into a
+        named graph of its own, apart from what was asserted, and returns a
+        report: how many triples it added, in how many rounds, and for
+        ``owl-rl`` the inconsistencies, each with the rule that concluded
+        false. New in semops-system 0.32.0. See
+        reasoning/backends/owlrl_backend.py for what uses it.
+        """
+        return self._store.entail(profile=profile)
+
+    def graph(self) -> Graph:
+        """Everything the store holds, every named graph merged, as one graph.
+
+        After `entail` that is the closure: the asserted triples plus the
+        entailed ones, which the engine keeps in a graph of their own. Blank
+        nodes come back relabelled, as they do whenever a graph crosses an
+        engine boundary (see the module docstring).
+
+        One CONSTRUCT through `construct`, rather than N-Quads parsed into an
+        rdflib ``Dataset``: rdflib 7.6's ``Dataset.parse`` calls its own
+        deprecated ``default_context``, which put thousands of warnings into
+        every test run.
+        """
+        return self.construct(_EVERY_GRAPH)
 
     def close(self) -> None:
         self._store.close()

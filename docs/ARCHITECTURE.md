@@ -278,7 +278,8 @@ validation, the same semantics pyshacl's own RDFS option had).
 `--inference owlrl`/`both` raise rather than silently downgrading: the engine
 has no OWL2-RL reasoner, and RDFS-only entailment would drop real findings
 that depend on OWL2-RL-specific rules. `reasoning/backends/owlrl_backend.py`'s
-pure-Python OWL2-RL closure remains the way to get one, as its own stage.
+OWL2-RL closure, computed by HOLOS since 0.32.0, remains the way to get one,
+as its own stage.
 
 ## Which engine does the work
 
@@ -291,7 +292,9 @@ commit of the SemOps System workspace at one version:
 | The portable `.rq` checks (SPARQL) | **HOLOS** (`semops_system.holos`) | `checks/holos_sparql.py` |
 | The SHACL shapes | **SHACL engine** (`semops_system.shacl`) | `checks/shacl_native_runner.py` |
 | "Which check ids does this shapes directory declare?" | **HOLOS** | `checks/shapes.py` |
+| "Which file declares each check's shape?" | **HOLOS** | `checks/shapes.py` |
 | "Will the engine compile this shapes directory?" | **SHACL engine** | `checks/shapes.py` |
+| The OWL 2 RL closure the reasoning checks rerun over | **HOLOS** (`Store.entail(profile="owl-rl")`, since 0.32.0) | `reasoning/backends/owlrl_backend.py` |
 
 They used to arrive as two wheels, `holosdb` and `shacl`, each from its own
 repository and release train. Those wheels still exist and carry the same
@@ -358,6 +361,7 @@ disagree with ours when ours are wrong:
 |---|---|---|
 | HOLOS | rdflib, pyoxigraph | `tests/test_sparql_engine_parity.py` |
 | SHACL engine | pyshacl | `tests/test_engine_parity_stress.py`, `tests/test_shacl_native_runner.py` |
+| HOLOS's OWL 2 RL closure | owlrl | `tests/test_owl_rl_parity.py` |
 
 Both are kept deliberately, and the reason is not symmetry. pyshacl has caught
 real engine bugs, including the `isIRI($this)` blank-node regression fixed in
@@ -372,84 +376,112 @@ extension shipped for JavaScript. It no longer does: since the extension's
 0.13.11 it runs HOLOS too, as `holos-wasm-node`. So pyoxigraph now speaks only
 as an independent implementation, which is still the reason to keep it.
 
-### What rdflib still does, and what the engines cannot take over
+### What rdflib still does, and what the engines can now take over
 
 The paragraph above says the direction of travel is for rdflib to become a
 parsing and term-model facade. This is where that stands, measured against
-`semops-system` 0.31.1 rather than estimated. rdflib is imported by 35 files
+`semops-system` 0.32.0 rather than estimated. rdflib is imported by 35 files
 in the package and 45 in the tests.
 
-`holos.Store` offers `add`, `load`, `dump`, `query`, `update`, `validate`,
-`explain`, `named_graphs`, `predicate_counts`, `dictionary_size`, `close`,
-`is_closed` and `is_persistent`. That is a store, not a graph library, and the
-gap between those two is what rdflib still fills.
+Up to 0.31.1, `holos.Store` was a store, not a graph library: `add`, `load`,
+`dump`, `query`, `update`, `validate` and housekeeping. 0.32.0 gave it most of
+a graph library. It now has terms as objects that keep their kind (`IRI`,
+`BlankNode`, `Literal` with `datatype`, `language`, `direction` and
+`to_python()`, `TripleTerm`), and pattern reads over every graph or one:
+`triples()`, `subjects()`, `predicates()`, `objects()`, `value()`, `items()`.
+It also gained `load_text()` for a `str` or `bytes`, `serialize()`,
+`prefixes()`/`prefixes_text()`, and `entail(profile="rdfs" | "owl-rl")`.
 
-**What the engines can take, and have:** evaluation. SPARQL is HOLOS's and
-SHACL is the SHACL engine's, which is the table at the top of this section.
-`Store.load` also decompresses `.gz` by extension, which is one of the reasons
-`io_utils.py` exists at all -- see its docstring, point 2.
+**What the engines take, and have:** evaluation (SPARQL is HOLOS's and SHACL
+is the SHACL engine's), the OWL 2 RL closure (HOLOS, since 0.32.0 -- see
+below), and getting the graph under test into HOLOS (`load_text`, since
+0.32.0, so no temporary file). `Store.load` also decompresses `.gz` by
+extension, which is one of the reasons `io_utils.py` exists at all -- see its
+docstring, point 2.
 
 **What stays on rdflib, and why.** Each of these was checked against the
-installed 0.31.1, not assumed:
+installed 0.32.0, not assumed:
 
-| Job | Why it stays |
+| Job | Where it stands |
 |---|---|
-| The term model | `URIRef`, `BNode`, `Literal` and `Identifier` are this suite's internal vocabulary -- `ResultRow`, `merge.py`, every check. HOLOS answers in `QuerySolution` objects and N-Triples strings, so replacing the model is not a swap but a new type threaded through everything that reports a finding. |
-| Graph traversal | 118 call sites across the package: `.subjects()` 40, `.subject_objects()` 31, `.objects()` 24, `.value()` 20, `.triples()` 3. `Store` has `query` but no accessor API, so each of these becomes a SPARQL query. Some sit in per-shape or per-result loops (`registry.resolve_check_id`, `merge._path_expression`), where a query per call is the wrong shape. |
-| Parsing from text | `Store.load`'s first parameter is named `path`: given Turtle as a string it raises `ValueError: cannot infer an RDF format`, and with an explicit `format=` it raises `OSError` from opening the string as a filename. Every test fixture, and `docgen/turtle_parser.py`, parse from strings. `check_text()` takes text but runs the whole check suite rather than loading a graph. **A binding gap, not an engine one** -- see below. |
-| Parsing over HTTP | `ontologyeval/ontology_evaluation.py` resolves a vocabulary by IRI. `Store.load` treats a URL as a filename and raises `OSError`, with or without `format=`. |
+| The term model | Still rdflib's here. `URIRef`, `BNode`, `Literal` and `Identifier` are this suite's internal vocabulary -- `ResultRow`, `merge.py`, every check. HOLOS has term objects of its own since 0.32.0, and an `IRI` compares and hashes equal to its plain string, which eases a move. But the move is a new type threaded through everything that reports a finding. Nothing is missing upstream any more. |
+| Graph traversal | 118 call sites across the package: `.subjects()` 40, `.subject_objects()` 31, `.objects()` 24, `.value()` 20, `.triples()` 3. Up to 0.31.1 `Store` had no accessor API, so each would have become a SPARQL query, the wrong shape inside per-shape and per-result loops (`registry.resolve_check_id`, `merge._path_expression`). 0.32.0 has the accessors. Moving them waits on the term model, since those call sites hold rdflib graphs. |
+| Parsing from text | **Closed upstream in 0.32.0** by `Store.load_text`, and `checks/holos_sparql.py` uses it. The test fixtures and `docgen/turtle_parser.py` still parse with rdflib, because what they build is an rdflib graph. |
+| Parsing over HTTP | `ontologyeval/ontology_evaluation.py` resolves a vocabulary by IRI. Fetching stays the caller's job (see below). `load_text` is what lets it hand the fetched bytes to HOLOS, which is not done yet. |
 | Reading another engine's results | `remote/fuseki.py` parses a remote endpoint's SPARQL JSON with rdflib's `Result.parse`. HOLOS produces results; it does not read a foreign engine's result format. |
 | Holding results | Both engines hand back Turtle or N-Triples, which the suite parses into an rdflib results graph for `merge.py` to read. |
 
-So the facade is real but not yet thin, and the thing standing in the way is
-the term model rather than any missing engine feature. Nothing new should
-route *evaluation* through rdflib; that rule has not changed and is not what
-the list above is about.
+So the facade is thinner than it was. What stands in the way now is this
+suite's own use of rdflib's term model, not anything missing from SemOps.
+Nothing new should route *evaluation* through rdflib; that rule has not
+changed and is not what the list above is about.
 
-#### Reading RDF from memory is one small change upstream
+#### Reading RDF from memory: done in 0.32.0
 
-Two of the rows above look like engine limitations and only one is. Read in
-SemOps System's source rather than inferred from the Python surface:
-`holos_engine::Engine::bulk_load` takes `reader: impl Read + Send`, so the
-engine will load from anything readable. `holos/crates/holos-python/src/lib.rs`
-narrows that to a file, with `source::reader(Path::new(path))` -- which is also
-where `.gz` transparency comes from, via `is_compressed(path)`.
+Up to 0.31.1 this was a binding gap, not an engine one.
+`holos_engine::Engine::bulk_load` takes `reader: impl Read + Send` and will
+load from anything readable, but the Python binding narrowed it to a file.
+0.32.0 added `Store.load_text` beside `load`. What that has changed here, and
+what it has not yet:
 
-So loading from a string or bytes needs a `load_text`/`load_bytes` beside the
-existing `load`, handing `bulk_load` a cursor over the buffer. The engine
-needs nothing. That one addition is worth more than it looks:
-
-- `checks/holos_sparql.py` would stop serialising an rdflib graph to
-  N-Triples in a temporary directory on every run just to get it into the
-  store.
-- It would close the `DAT-001` gap that module's docstring records. A literal
+- `checks/holos_sparql.py` no longer writes the graph as N-Triples to a
+  temporary directory on every run. It hands the text straight to the store.
+- The `DAT-001` gap that module's docstring records is still open. A literal
   rdflib normalised at parse time cannot be recovered by re-serialising, so
   the suite finds 2 bad literals on the stress fixture where HOLOS reading
-  the source itself finds 3. Loading the authored bytes straight into HOLOS
-  is how that third one is seen in a run rather than only in a test.
-- It is what HTTP needs. Fetching is a caller's job -- redirects, content
+  the source itself finds 3. Seeing the third in a run means loading the
+  authored bytes into HOLOS instead of rdflib's graph. That changes what every
+  other stage sees, so it is a decision of its own.
+- HTTP can use it. Fetching is a caller's job -- redirects, content
   negotiation, timeouts, and whether a store should open arbitrary URLs at
   all, which is a security question an embedded engine should not answer by
   itself. `ontology_evaluation.py` already has that policy, in
-  `allow_network`. What it lacks is a way to hand the bytes it fetched to
-  HOLOS without writing them to a file first.
+  `allow_network`, and can now hand the bytes it fetched to HOLOS without a
+  file. That move is not made yet.
 
 A URL loader inside the engine is the larger and more opinionated change, and
 is not needed for the suite to read RDF over HTTP on SemOps.
 
-### OWL-RL has no SemOps equivalent yet
+### OWL 2 RL is HOLOS's since 0.32.0
 
-`reasoning/backends/owlrl_backend.py` still uses the `owlrl` package, and
-should. HOLOS's design documents RDFS and OWL-RL profiles in its rule engine,
-but `semops-system` 0.31.1 does not expose OWL-RL from Python: the SHACL
-engine's `inference` parameter accepts `none`, `rdfs`, `rules` and
-`rules-iterated`, and anything else raises `ValueError: unknown inference`.
-`rules` is SHACL-AF `sh:rule` materialisation -- it runs whatever rules a
-shapes graph declares -- which is a different thing from entailing the OWL-RL
-rule set over an ontology. There is no `owlrl` symbol anywhere in the
-installed package.
+`reasoning/backends/owlrl_backend.py` used the `owlrl` package until
+`semops-system` 0.32.0, because SemOps exposed no OWL 2 RL from Python.
+0.32.0 added `Store.entail(profile="owl-rl")`: the OWL 2 RL/RDF rules of the
+OWL 2 Profiles recommendation on top of RDFS, written into a graph of their
+own, with the rules that conclude `false` reported as inconsistencies. The
+backend now computes its closure there.
 
-`owlready2` and HermiT stay for the same kind of reason and a firmer one:
+Measured before the switch, running the backend's checks over each closure:
+identical findings on the six example ontologies, and on 31 contradictions
+written so that each needs at least one entailment step. On the vehicle
+ontology with gist 14.1.0 imported, HOLOS took 0.6 s where owlrl took 6.2 s.
+The closures differ by design. HOLOS writes no reflexive `owl:sameAs` and no
+literal subjects. owlrl wrote 1,773 of those into the vehicle closure's 10,176
+triples, and the suite dropped them on the way into HOLOS anyway
+(`HolosSession.skipped`). `tests/test_owl_rl_parity.py` keeps the comparison
+running, with owlrl as a development dependency whose job is now to disagree
+with HOLOS.
+
+Two things are not moved yet:
+
+- **The inconsistency report.** Two of the 31 contradictions are ones no
+  check here catches under either engine: an individual in a class and its
+  `owl:complementOf` (rule `cls-com`), and a functional property forcing
+  `owl:sameAs` onto two `owl:differentFrom` individuals (`eq-diff1`). HOLOS
+  reports both. Surfacing that report would be a new finding, and so a new
+  registry entry.
+- **The wording.** The registry's descriptions of REA-001, REA-004, REA-012,
+  REA-020 and REA-022, and REA-022's title, still say "owlrl", and so does
+  the unavailable-reasoner finding in `external_backend.py` that mirrors
+  REA-022. The registry is held identical across three copies (see the next
+  section), so those change in all three at once.
+
+The checks path still has no OWL 2 RL inference: the SHACL engine's
+`inference` parameter accepts `none`, `rdfs`, `rules` and `rules-iterated` in
+0.32.0, and `rules` is SHACL-AF `sh:rule` materialisation, a different thing.
+See `--inference owlrl` below.
+
+`owlready2` and HermiT stay for a firmer reason:
 SemOps has no OWL 2 DL reasoner at all, and OWL-RL is deliberately a tractable
 fragment -- a class can be unsatisfiable in full DL without any RL rule firing.
 That backend stays an optional extra, because it needs a Java runtime.
@@ -484,15 +516,18 @@ until something checks it.
 - **A message must never be built out of a label.** Guarded in the queries with
   `IF(isBlank(?x), "[a blank node]", STR(?x))` and centrally for every shape in
   `merge.substitute_message_placeholders`.
-- **Generalised RDF does not cross the boundary.** `owlrl`'s closure derives
+- **Generalised RDF does not cross the boundary.** `owlrl`'s closure derived
   `owl:sameAs` and `rdf:type` over *literals* -- 1,773 of the vehicle fixture
-  closure's 10,176 triples have a literal subject. rdflib stores them; no
+  closure's 10,176 triples had a literal subject. rdflib stores them; no
   conformant engine can. They are dropped on transfer and counted
-  (`HolosSession.skipped`).
+  (`HolosSession.skipped`). Since the closure moved to HOLOS (0.32.0) it
+  produces none, so the count is zero on every path the suite itself takes.
+  The guard stays for a graph from anywhere else.
 - **`--inference owlrl`/`both` are gone** from the checks path. pyshacl served
-  them; the `shacl` engine has no OWL2-RL reasoner, and downgrading to RDFS
-  would drop findings that depend on OWL2-RL rules. OWL2-RL closure remains
-  available as its own stage (`reasoning/backends/owlrl_backend.py`).
+  them; the `shacl` engine has no OWL2-RL reasoner (still true in 0.32.0),
+  and downgrading to RDFS would drop findings that depend on OWL2-RL rules.
+  OWL2-RL closure remains available as its own stage
+  (`reasoning/backends/owlrl_backend.py`), computed by HOLOS.
 - **`--engine shacl` and `native` are the same thing now**, as are `both` and
   `native+sparql`. The pairs existed only while pyshacl and the `shacl` engine
   were two choices. Both spellings are kept because scripts pass them, and
@@ -504,7 +539,8 @@ until something checks it.
    OntoQA/OQuaRE metrics, OWL2 expressivity counts, documentation coverage,
    and lint flags (unchanged from TarqlVisualisation), plus two new things:
    `reasoning/profile.py` (OWL2 EL/QL/RL) and
-   `reasoning/consistency.py` (owlrl-backed, optionally a real DL reasoner).
+   `reasoning/consistency.py` (an OWL 2 RL closure on HOLOS, optionally a
+   real DL reasoner).
    Optionally also generates the `docgen` reference documentation page (see
    below) when `--docgen` is passed to `run`, or always when invoked
    directly as `ontology-quality-suite docgen`.
@@ -655,8 +691,9 @@ nothing sensible to write the fix back to.
 - **`reasoning/profile.py`** -- a heuristic, syntactic OWL2 EL/QL/RL
   profile-membership checker (no reasoner needed). See `docs/REASONING.md`
   for exactly what it checks and its limits.
-- **`reasoning/backends/owlrl_backend.py`** -- always available (pure
-  Python, `owlrl` package): materializes an RDFS/OWL2-RL closure, then
+- **`reasoning/backends/owlrl_backend.py`** -- always available (HOLOS,
+  `Store.entail(profile="owl-rl")`, since semops-system 0.32.0; the `owlrl`
+  package before that): materializes an RDFS/OWL2-RL closure, then
   reruns `sparql/logical/*.rq` and the new `sparql/reasoning/REA-00x.rq`
   contradiction patterns against the *closed* graph, so entailed
   contradictions surface (e.g. an individual's disjoint-class membership

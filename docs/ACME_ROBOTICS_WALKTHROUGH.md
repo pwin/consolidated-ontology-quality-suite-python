@@ -56,13 +56,13 @@ ontology-quality-suite ontology --ontology examples/acme_robotics/acme-org-v1.tt
   --import-dir examples/acme_robotics/reference_vocab --out-dir out/acme-ontology
 ```
 
-This runs the always-on `owlrl` closure + pattern checks *and* (with `uv
+This runs the always-on OWL2-RL closure (HOLOS) + pattern checks *and* (with `uv
 sync --extra reasoner` installed, and a working HermiT/Java setup) a real
 external DL reasoner. The always-on pass alone already catches the
 deliberate contradiction:
 
 ```
-LOG-001   pattern-based (owlrl closure + SPARQL)  -- Contractor disjoint with its own ancestor Employee
+LOG-001   pattern-based (OWL2-RL closure + SPARQL)  -- Contractor disjoint with its own ancestor Employee
 ```
 
 When the external reasoner runs cleanly, it independently confirms the

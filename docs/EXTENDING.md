@@ -190,7 +190,7 @@ undefined terms, structural patterns, contradiction patterns, etc.
 ## 2. Rerunning existing checks against a transformed graph
 
 If a check should look at an *entailed* graph rather than the raw one (like
-`REA-001`..`REA-004` do against the owlrl closure), write it exactly like
+`REA-001`..`REA-004` do against the OWL2-RL closure), write it exactly like
 any other portable SPARQL check (step 1) but put it under
 `sparql/reasoning/`, and make sure whatever calls
 `ontology_suite/reasoning/backends/owlrl_backend.py::run_owlrl_checks`

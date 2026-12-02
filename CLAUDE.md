@@ -68,18 +68,20 @@ every consumer shares, and run the parity tests on it before releasing.
 ## Direction: SemOps System is the suite's tooling
 
 The standing goal is for SemOps System to be the main, and eventually the
-only, RDF tooling in this suite: HOLOS for SPARQL and storage, the SHACL
-engine for shapes, tarka for triplifying, and the embedded check registry.
-Every change should move toward that and none away from it. Nothing new goes
-through rdflib, owlrl, pyshacl, pyoxigraph or Jena.
+only, RDF tooling in this suite: HOLOS for SPARQL, storage and the OWL 2 RL
+closure, the SHACL engine for shapes, tarka for triplifying, and the embedded
+check registry. Every change should move toward that and none away from it.
+Nothing new goes through rdflib, owlrl, pyshacl, pyoxigraph or Jena.
 
 What is still off SemOps, and why, is in `docs/ARCHITECTURE.md` under "What
 rdflib still does". Re-measure it against the installed `semops-system`
 before relying on it, and when a release closes a gap, move the job across
-and update that section. Where SemOps has no equivalent (OWL-RL, OWL 2 DL
-reasoning), say so plainly and keep the capability. pyshacl, pyoxigraph and
-oxi-gen are dev-only parity oracles that test SemOps' answers. Removing them
-removes that evidence, so ask first.
+and update that section. 0.32.0 closed two (loading from text, OWL 2 RL)
+and supplied the graph API that moving off rdflib's term model needs. Where
+SemOps has no equivalent (OWL 2 DL reasoning), say so plainly and keep the
+capability. pyshacl, pyoxigraph, owlrl and oxi-gen are dev-only parity
+oracles that test SemOps' answers. Removing them removes that evidence, so
+ask first.
 
 ## Severity
 
