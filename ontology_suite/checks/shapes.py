@@ -118,12 +118,38 @@ def declared_check_ids(shapes_dir: str | Path) -> set[str]:
     shapes name ids the shipped registry has never heard of, and they should
     be counted too.
     """
+    return _declared_in(load_shapes_graph(shapes_dir))
+
+
+def declaring_files(shapes_dir: str | Path) -> dict[str, str]:
+    """Each check id the shapes in ``shapes_dir`` declare -> the file declaring it.
+
+    The same resolution as `declared_check_ids`, applied one file at a time
+    in sorted order, so a check declared in two files goes to the first.
+    Mentioning an id does not declare it: `data.ttl` names STR-003 in a
+    comment and declares no shape for it.
+
+    docs/generate_check_registry.py used to credit the first file whose text
+    contained the id, taking the files in whatever order the filesystem
+    listed them. NTFS lists names alphabetically and ext4 does not. So the
+    committed page put STR-003 in data.ttl when generated on Windows and in
+    structural.ttl on Linux, and only Linux was right. The first CI run on
+    Linux found it.
+    """
+    found: dict[str, str] = {}
+    for path in sorted(Path(shapes_dir).glob("*.ttl")):
+        for check_id in sorted(_declared_in(Graph().parse(path, format="turtle"))):
+            found.setdefault(check_id, path.name)
+    return found
+
+
+def _declared_in(graph: Graph) -> set[str]:
+    """The check ids ``graph``'s shapes declare, as HOLOS resolves them."""
     # Imported here rather than at module scope so that `load_shapes_graph`,
     # which several callers want on its own, does not drag a triplestore into
     # the process to do a Turtle parse.
     from .holos_sparql import HolosSession
 
-    graph = load_shapes_graph(shapes_dir)
     if not graph:
         return set()
     with HolosSession(graph) as session:

@@ -22,6 +22,7 @@ from ontology_suite import cli, config
 from ontology_suite.checks.shacl_native_runner import available as engine_available
 from ontology_suite.checks.shapes import (
     declared_check_ids,
+    declaring_files,
     engine_rejection,
     load_shapes_graph,
 )
@@ -89,6 +90,47 @@ def test_a_project_shape_is_counted_even_though_the_registry_has_never_heard_of_
     """The count must not be filtered through the shipped registry: a house
     check's id is not in it, and it is exactly what the reader is adding."""
     assert declared_check_ids(house_only) == {"LIB-001"}
+
+
+_PREFIXES = """
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix oq: <https://semantechs.co.uk/ontology-quality/> .
+"""
+
+
+def test_a_file_is_credited_with_the_checks_it_declares_not_the_ones_it_mentions(tmp_path):
+    """`a.ttl` sorts first and names both ids in a comment, the way the
+    suite's own data.ttl names STR-003. Neither belongs to it. One is declared
+    by its local name, and the other through `oq:checkId` on a shape with a
+    different name, which is how STY-002's two shapes are tied to one check.
+
+    docs/generate_check_registry.py used to credit the first file whose text
+    contained an id, so the page it generated put STR-003 in data.ttl."""
+    (tmp_path / "a.ttl").write_text(
+        _PREFIXES + "# EX-001 and EX-002 are declared elsewhere.\n"
+        "oq:Helper a sh:NodeShape ; sh:targetClass oq:Thing .\n",
+        encoding="utf-8")
+    (tmp_path / "b.ttl").write_text(
+        _PREFIXES + "oq:EX-001 a sh:NodeShape ; sh:targetClass oq:Thing .\n",
+        encoding="utf-8")
+    (tmp_path / "c.ttl").write_text(
+        _PREFIXES + 'oq:EX-002-part a sh:NodeShape ; sh:targetClass oq:Thing ; oq:checkId "EX-002" .\n',
+        encoding="utf-8")
+
+    found = declaring_files(tmp_path)
+    assert found["EX-001"] == "b.ttl"
+    assert found["EX-002"] == "c.ttl"
+    assert "EX-002-part" not in found
+    assert set(found) == declared_check_ids(tmp_path)
+
+
+def test_every_shipped_check_is_credited_to_the_file_that_declares_it():
+    """Pinned for the case that went wrong, and for the counts the page
+    states: 21 checks have a shape, as `test_split_shapes_count_once` says."""
+    found = declaring_files(config.DEFAULT_SHAPES_DIR)
+    assert found["STR-003"] == "structural.ttl"
+    assert found["STY-002"] == "style.ttl"
+    assert len(found) == 21
 
 
 # ---------------------------------------------------------------------------

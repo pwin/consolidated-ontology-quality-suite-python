@@ -5,14 +5,22 @@ this one can silently describe a panel the suite no longer has.
 The page states counts ("50 checks", "39 SPARQL formulations"), lists every
 check with its severity and remediation, and names the file each one lives
 in. All of that is read from `registry.json` and the resource tree at
-generation time, so the page cannot be *wrong* when it is generated -- it
-can only be *stale*. These tests fail on staleness, which is the failure
-mode a reviewer will not otherwise catch: add a check, forget to rerun
+generation time. These tests fail on staleness, which is the failure mode a
+reviewer will not otherwise catch: add a check, forget to rerun
 `python docs/generate_check_registry.py`, and the committed page keeps
 advertising the old panel.
+
+Being read from the tree did not make the page right, though. It credited
+each check's shape to the first file whose text mentioned the id, in the
+order the filesystem listed the directory. So STR-003 went to a comment in
+data.ttl on Windows and to its declaration in structural.ttl on Linux. The
+staleness test caught it on the first Linux CI run, and only because the
+page had been generated on Windows. The listing-order test below catches
+that kind of fault on any one platform.
 """
 import importlib.util
 import json
+import pathlib
 import re
 import sys
 from pathlib import Path
@@ -23,17 +31,48 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 GENERATOR = REPO_ROOT / "docs" / "generate_check_registry.py"
 PAGE = REPO_ROOT / "docs" / "check-registry.html"
 
+_REAL_GLOB = pathlib.Path.glob
+_REAL_RGLOB = pathlib.Path.rglob
+
+
+def _load_generator(name):
+    spec = importlib.util.spec_from_file_location(name, GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
 
 @pytest.fixture(scope="module")
 def generator():
     """Import the generator without running `main()` -- it builds the whole
     document at import time and only writes in `main()`, so `module.DOC` is
     the page as it *should* be right now."""
-    spec = importlib.util.spec_from_file_location("generate_check_registry", GENERATOR)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    return _load_generator("generate_check_registry")
+
+
+def _page_with_listings(monkeypatch, descending):
+    """The page as generated when every directory listing comes back sorted
+    one way or the other -- the two orders a filesystem might use."""
+    def glob(self, *args, **kwargs):
+        return iter(sorted(_REAL_GLOB(self, *args, **kwargs), reverse=descending))
+
+    def rglob(self, *args, **kwargs):
+        return iter(sorted(_REAL_RGLOB(self, *args, **kwargs), reverse=descending))
+
+    with monkeypatch.context() as m:
+        m.setattr(pathlib.Path, "glob", glob)
+        m.setattr(pathlib.Path, "rglob", rglob)
+        order = "descending" if descending else "ascending"
+        return _load_generator(f"generate_check_registry_{order}").DOC
+
+
+def test_the_page_does_not_depend_on_directory_listing_order(monkeypatch):
+    """NTFS lists a directory alphabetically and ext4 does not, so a page
+    built from an unsorted listing reads differently depending on where it
+    was generated. Ascending and descending listings must give one page."""
+    assert _page_with_listings(monkeypatch, descending=False) == \
+        _page_with_listings(monkeypatch, descending=True)
 
 
 @pytest.fixture(scope="module")

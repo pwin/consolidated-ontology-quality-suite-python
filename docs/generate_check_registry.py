@@ -22,6 +22,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from ontology_suite import config  # noqa: E402
+from ontology_suite.checks.shapes import declaring_files  # noqa: E402
 
 RES = config.PACKAGE_RESOURCES
 OUT_PATH = REPO_ROOT / "docs" / "check-registry.html"
@@ -29,15 +30,19 @@ OUT_PATH = REPO_ROOT / "docs" / "check-registry.html"
 registry = json.loads(config.DEFAULT_REGISTRY_PATH.read_text(encoding="utf-8"))
 checks = registry["checks"]
 
-rq_paths = {p.stem: p.relative_to(RES).as_posix() for p in config.DEFAULT_SPARQL_DIR.rglob("*.rq")}
-shapes_text = {p.stem: p.read_text(encoding="utf-8") for p in config.DEFAULT_SHAPES_DIR.glob("*.ttl")}
+# Sorted, so the page does not depend on the order the filesystem lists a
+# directory in. That order differs between NTFS and ext4, and this page once
+# said different things depending on where it was generated.
+rq_paths = {p.stem: p.relative_to(RES).as_posix() for p in sorted(config.DEFAULT_SPARQL_DIR.rglob("*.rq"))}
+# The file that *declares* each check's shape, resolved by HOLOS the way a run
+# resolves it -- not the first file whose text mentions the id, which is what
+# this used to do, and which credited STR-003 to a comment in data.ttl.
+shape_files = declaring_files(config.DEFAULT_SHAPES_DIR)
 
 
 def shape_file(check_id):
-    for stem, text in shapes_text.items():
-        if check_id in text:
-            return f"shapes/{stem}.ttl"
-    return None
+    name = shape_files.get(check_id)
+    return f"shapes/{name}" if name else None
 
 
 CATEGORIES = [
