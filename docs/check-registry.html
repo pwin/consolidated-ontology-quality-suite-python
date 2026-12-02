@@ -1093,7 +1093,7 @@ them.</p>
 <span class="pill pill-violation">Violation</span>
 </header>
 <p class="metric">post-closure logical consistency</p>
-<p class="desc">After owlrl RDFS/OWL2-RL closure, an individual is a member of two classes declared owl:disjointWith each other. Unlike LOG-001 (which catches a class asserted disjoint with its own ancestor at the schema level), this is an instance-level contradiction that may only become visible once subclass/equivalence entailments are materialized.</p>
+<p class="desc">After the RDFS/OWL2-RL closure, an individual is a member of two classes declared owl:disjointWith each other. Unlike LOG-001 (which catches a class asserted disjoint with its own ancestor at the schema level), this is an instance-level contradiction that may only become visible once subclass/equivalence entailments are materialized.</p>
 <p class="fix"><span class="fix-label">Fix</span>Either the disjointness axiom is wrong, the individual's typing is wrong, or an upstream subclass/equivalence axiom is entailing an unintended type -- trace the closure to find which.</p>
 <div class="check-foot"><span class="badge badge-sparql">SPARQL</span></div>
 <p class="src">sparql/reasoning/REA-001.rq</p>
@@ -1129,8 +1129,8 @@ them.</p>
 <span class="pill pill-violation">Violation</span>
 </header>
 <p class="metric">post-closure logical consistency</p>
-<p class="desc">After owlrl closure, an individual is typed owl:Nothing, the empty class -- a direct sign that at least one class it is typed with is unsatisfiable given the ontology's axioms.</p>
-<p class="fix"><span class="fix-label">Fix</span>Pair this suite with a real OWL2 DL reasoner (see docs/REASONING.md) to identify exactly which class is unsatisfiable and why; owlrl's rule-based closure can detect that something is wrong but not always explain the minimal contradicting axiom set.</p>
+<p class="desc">After the RDFS/OWL2-RL closure, an individual is typed owl:Nothing, the empty class -- a direct sign that at least one class it is typed with is unsatisfiable given the ontology's axioms.</p>
+<p class="fix"><span class="fix-label">Fix</span>Pair this suite with a real OWL2 DL reasoner (see docs/REASONING.md) to identify exactly which class is unsatisfiable and why; a rule-based OWL2-RL closure can detect that something is wrong but not always explain the minimal contradicting axiom set.</p>
 <div class="check-foot"><span class="badge badge-sparql">SPARQL</span></div>
 <p class="src">sparql/reasoning/REA-004.rq</p>
 </article>
@@ -1189,8 +1189,8 @@ them.</p>
 <span class="pill pill-info">Info</span>
 </header>
 <p class="metric">OWL2 profile expressiveness</p>
-<p class="desc">The ontology uses at least one construct not permitted in OWL2 RL (e.g. existentials or unions in a superclass position, or disjointness/cardinality combinations outside RL's rule-friendly forms). Informational only -- this suite's own owlrl-based reasoning backend is itself an RL-rule engine, so a non-RL ontology is exactly the case where its closure will be incomplete.</p>
-<p class="fix"><span class="fix-label">Fix</span>If rule-based reasoning (owlrl, or any OWL2 RL engine) needs to be complete for this ontology, see docs/REASONING.md for the specific constructs found and the axioms to revise or drop.</p>
+<p class="desc">The ontology uses at least one construct not permitted in OWL2 RL (e.g. existentials or unions in a superclass position, or disjointness/cardinality combinations outside RL's rule-friendly forms). Informational only -- this suite's own reasoning backend computes an OWL2-RL closure, itself a rule engine, so a non-RL ontology is exactly the case where its closure will be incomplete.</p>
+<p class="fix"><span class="fix-label">Fix</span>If rule-based reasoning (any OWL2 RL engine, this suite's included) needs to be complete for this ontology, see docs/REASONING.md for the specific constructs found and the axioms to revise or drop.</p>
 <div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
 </article>
@@ -1202,7 +1202,7 @@ them.</p>
 </header>
 <p class="metric">external DL reasoner consistency</p>
 <p class="desc">A full OWL2 DL reasoner (HermiT/Pellet via owlready2, or another configured backend) reported the ontology (plus data, if included) as logically inconsistent -- there is no model that satisfies every axiom simultaneously.</p>
-<p class="fix"><span class="fix-label">Fix</span>Consult the reasoner's explanation (owlready2 exposes justification support) to find the minimal contradicting axiom set; owlrl's pattern-based REA-00x checks may already surface part of the same contradiction.</p>
+<p class="fix"><span class="fix-label">Fix</span>Consult the reasoner's explanation (owlready2 exposes justification support) to find the minimal contradicting axiom set; the pattern-based REA-00x checks over the OWL2-RL closure may already surface part of the same contradiction.</p>
 <div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
 </article>
@@ -1221,11 +1221,11 @@ them.</p>
 <article class="check sev-info" id="REA-022">
 <header class="check-head">
 <span class="cid">REA-022</span>
-<h4>External DL reasoner unavailable -- only owlrl-based checks ran</h4>
+<h4>External DL reasoner unavailable -- only the OWL2-RL closure checks ran</h4>
 <span class="pill pill-info">Info</span>
 </header>
 <p class="metric">external DL reasoner availability</p>
-<p class="desc">No external OWL2 DL reasoner (owlready2 + HermiT/Pellet, or a configured ELK endpoint) was available in this environment, so only the always-on owlrl RDFS/OWL2-RL closure and pattern checks (REA-001..004, LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be genuinely unsatisfiable without any of them firing.</p>
+<p class="desc">No external OWL2 DL reasoner (owlready2 + HermiT/Pellet, or a configured ELK endpoint) was available in this environment, so only the always-on RDFS/OWL2-RL closure and pattern checks (REA-001..004, LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be genuinely unsatisfiable without any of them firing.</p>
 <p class="fix"><span class="fix-label">Fix</span>Install owlready2 plus a Java reasoner (HermiT ships with owlready2's default `sync_reasoner()`) if you need complete OWL2 DL consistency/satisfiability checking; see docs/REASONING.md.</p>
 <div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
@@ -1390,7 +1390,7 @@ them.</p>
 <h3>A note on the closure-safe split</h3>
 <p>Four logical checks live in <code>sparql/logical/closure-safe/</code> rather than beside their
 siblings, because the reasoning layer re-runs only that subdirectory (plus
-<code>sparql/reasoning/</code>) against the owlrl deductive closure. Both directories are discovered
+<code>sparql/reasoning/</code>) against the OWL2-RL deductive closure, which HOLOS computes. Both directories are discovered
 normally by the ordinary checks stage; the split changes only what gets re-run after inference.</p>
 <p>The distinction is real, not organisational. <code>LOG-001</code>, <code>LOG-002</code>,
 <code>LOG-004</code> and <code>LOG-005</code> describe genuine contradictions that stay
