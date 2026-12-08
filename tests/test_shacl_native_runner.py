@@ -146,12 +146,15 @@ def test_run_shacl_native_accepts_rdfs_inference(domain_graph, shapes):
     assert isinstance(results_graph, rdflib.Graph)
 
 
-def test_run_shacl_native_rejects_owlrl_inference(domain_graph, shapes):
-    """The native engine has no OWL2-RL reasoner -- confirms it still raises
-    for a value this adapter doesn't itself validate (pipeline.py rejects it
-    earlier, but the adapter shouldn't silently accept it if called directly)."""
-    with pytest.raises(ValueError):
+def test_run_shacl_native_rejects_owlrl_inference(domain_graph, shapes, registry):
+    """pipeline.py rejects ``owlrl`` earlier, but the adapter must not silently
+    accept it if called directly. The engine used to raise for it; since
+    semops-system 0.34.0 it accepts it as the OWL 2 RL closure, so the adapter
+    refuses it itself. Both entry points, since both pass ``inference`` on."""
+    with pytest.raises(ValueError, match="not supported by the native SHACL runner"):
         native_runner.run_shacl_native(domain_graph, shapes, inference="owlrl")
+    with pytest.raises(ValueError, match="not supported by the native SHACL runner"):
+        native_runner.run_shacl_native_rows(domain_graph, shapes, registry, inference="owl-rl")
 
 
 def test_default_engine_prefers_native_when_available():

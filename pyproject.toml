@@ -57,12 +57,19 @@ dependencies = [
     # with an equality filter: 1 matching row 133 ms -> 114 ms, but 50,000
     # matching rows 147 ms -> 227 ms. Most checks here scan broadly.
     #
-    # 0.32.0 is the floor because the suite now uses two things that release
-    # added: `Store.load_text`, so checks/holos_sparql.py loads a graph without
-    # writing a temporary file, and `Store.entail(profile="owl-rl")`, so the
-    # OWL 2 RL closure in reasoning/backends/owlrl_backend.py is HOLOS's
-    # rather than the owlrl package's.
-    "semops-system>=0.32.0,<0.33",
+    # The suite uses two things 0.32.0 added: `Store.load_text`, so
+    # checks/holos_sparql.py loads a graph without writing a temporary file,
+    # and `Store.entail(profile="owl-rl")`, so the OWL 2 RL closure in
+    # reasoning/backends/owlrl_backend.py is HOLOS's rather than the owlrl
+    # package's.
+    #
+    # 0.34.0 is the floor because the engine embeds its own copy of
+    # registry.json, which test_embedded_registry_parity holds equal to this
+    # one, and 0.33.0 was the first to carry the registry's OWL 2 RL wording.
+    # 0.34.0 rather than 0.33.0 because it is the release the VS Code
+    # extension takes (its 0.19.0), so the three repositories are at one
+    # SemOps version, which is what SemOps System's check_pins.py checks.
+    "semops-system>=0.34.0,<0.35",
     "pandas>=2.0.0",
     "matplotlib>=3.7.0",
     "tabulate>=0.9.0",
