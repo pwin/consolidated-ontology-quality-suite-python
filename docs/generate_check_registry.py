@@ -763,7 +763,7 @@ them.</p>
 <h3>A note on the closure-safe split</h3>
 <p>Four logical checks live in <code>sparql/logical/closure-safe/</code> rather than beside their
 siblings, because the reasoning layer re-runs only that subdirectory (plus
-<code>sparql/reasoning/</code>) against the owlrl deductive closure. Both directories are discovered
+<code>sparql/reasoning/</code>) against the OWL2-RL deductive closure, which HOLOS computes. Both directories are discovered
 normally by the ordinary checks stage; the split changes only what gets re-run after inference.</p>
 <p>The distinction is real, not organisational. <code>LOG-001</code>, <code>LOG-002</code>,
 <code>LOG-004</code> and <code>LOG-005</code> describe genuine contradictions that stay

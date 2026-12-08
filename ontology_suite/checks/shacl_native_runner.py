@@ -293,6 +293,29 @@ def rdfs_closure(graph: Graph) -> Graph:
     return out
 
 
+#: The inference modes these runners pass to the engine: the subset the suite's pipeline exposes.
+SUPPORTED_INFERENCE = ("none", "rdfs")
+
+
+def _check_inference(inference: str) -> None:
+    """Refuse an inference mode the suite does not expose, here rather than in the engine.
+
+    This used to be left to the engine, which raised for anything but ``none``
+    and ``rdfs``. It no longer does: since semops-system 0.34.0 it also accepts
+    ``"owl-rl"`` (and ``"owlrl"`` for it), which computes the OWL 2 RL closure
+    with HOLOS, and ``"rules"``/``"rules-iterated"`` for SHACL-AF ``sh:rule``. A
+    caller reaching past `pipeline.py` would have had its ``owlrl`` silently
+    run instead of refused. Exposing ``owl-rl`` through ``--inference`` is a
+    decision for the pipeline to make, with its own tests, and not one to fall
+    into by way of the engine's vocabulary growing.
+    """
+    if inference not in SUPPORTED_INFERENCE:
+        raise ValueError(
+            f"inference {inference!r} is not supported by the native SHACL runner; "
+            f"use one of {', '.join(repr(i) for i in SUPPORTED_INFERENCE)}"
+        )
+
+
 def run_shacl_native(data_graph: Graph, shapes_graph: Graph, *, inference: str = "none") -> Tuple[bool, Graph, str]:
     """Runs the native engine and returns ``(conforms, results_graph,
     results_text)`` -- the same shape ``shacl_runner.run_shacl()`` (pyshacl)
@@ -300,18 +323,12 @@ def run_shacl_native(data_graph: Graph, shapes_graph: Graph, *, inference: str =
 
     ``inference`` supports ``"none"`` or ``"rdfs"`` (materialised into the
     data graph before validation, same semantics as pyshacl's own RDFS
-    option) -- the subset this suite's own pipeline exposes; unlike
-    pyshacl, there is no ``owlrl``/``both`` here (no OWL2-RL reasoner in
-    the Rust engine) or ``ont_graph`` support. `pipeline.py` rejects those
-    two values under ``--engine native``/``native+sparql`` before this is
-    ever called; the native engine itself would also raise a
-    ``ValueError`` for them. As of ``shacl`` 0.1.6 the engine itself also
-    accepts ``"rules"``/``"rules-iterated"`` (SHACL-AF ``sh:rule``
-    materialisation) -- not plumbed through here, since none of this
-    suite's own ``resources/shapes/*.ttl`` declare a ``sh:rule`` for it to
-    act on; nothing to lose by not exposing an inference mode with no
-    shape in this suite that uses it.
+    option) -- the subset this suite's own pipeline exposes, and anything
+    else raises ``ValueError`` (see `_check_inference`). There is no
+    ``ont_graph`` support. `pipeline.py` rejects ``owlrl``/``both`` under
+    ``--engine native``/``native+sparql`` before this is ever called.
     """
+    _check_inference(inference)
     shapes = compile_shapes(shapes_graph)
     report = shapes.validate_turtle(data_graph.serialize(format="turtle"), inference=inference)
 
@@ -378,6 +395,7 @@ def run_shacl_native_rows(
       and rendered by `_path_expression`, which also makes this route
       independent of how any engine chooses to print a path.
     """
+    _check_inference(inference)
     shapes = compile_shapes(shapes_graph)
     report = shapes.validate_turtle(data_graph.serialize(format="turtle"), inference=inference)
 

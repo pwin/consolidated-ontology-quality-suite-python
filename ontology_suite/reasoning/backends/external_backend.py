@@ -102,14 +102,14 @@ def unavailable_row(reasoner: str, detail: str) -> ResultRow:
     return ResultRow(
         check_id="REA-022",
         category="reasoning",
-        title="External DL reasoner unavailable -- only owlrl-based checks ran",
+        title="External DL reasoner unavailable -- only the OWL2-RL closure checks ran",
         severity="Info",
         focus_node=RUN_LEVEL_FOCUS,
         path=None,
         value=None,
         message=(
             f"The external DL reasoner ('{reasoner}') could not be run: {detail}. "
-            "Only the always-on owlrl RDFS/OWL2-RL closure and pattern checks (REA-001..004, "
+            "Only the always-on RDFS/OWL2-RL closure and pattern checks (REA-001..004, "
             "LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be "
             "genuinely unsatisfiable without any of them firing."
         ),

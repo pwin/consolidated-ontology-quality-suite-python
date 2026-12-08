@@ -51,9 +51,10 @@ def run_shacl(
 
     ``inference`` may be 'none', 'rdfs', 'owlrl' or 'both' as supported by
     pyshacl; 'none' is the safe default so the suite reports on the graph
-    exactly as authored rather than on inferred closure. Note that the engine
-    the suite actually uses accepts only 'none' and 'rdfs', so a parity test
-    comparing the two has to stay inside that subset.
+    exactly as authored rather than on inferred closure. Note that the suite's
+    own runner accepts only 'none' and 'rdfs'
+    (`shacl_native_runner.SUPPORTED_INFERENCE`), so a parity test comparing the
+    two has to stay inside that subset.
     """
     if _pyshacl_validate is None:
         raise RuntimeError(
