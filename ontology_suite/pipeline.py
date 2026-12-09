@@ -69,6 +69,26 @@ ENGINE_CHOICES = ("both", "sparql", "shacl", "native", "native+sparql")
 #: distinction existed only while pyshacl and the native engine were two
 #: choices, and the names outlived it because scripts pass them.
 SHACL_ENGINES = ("both", "shacl", "native", "native+sparql")
+
+def _inference_refusal(inference: str) -> str:
+    """Why ``--inference`` takes only none/rdfs on the checks path.
+
+    It used to say the SHACL engine had no OWL2-RL reasoner. Since
+    semops-system 0.34.0 it has one (``inference="owl-rl"``, computed by
+    HOLOS), and the refusal stands for a different reason, measured: the
+    registry's checks are written for the asserted graph, and over an OWL2-RL
+    closure most of them flood. On examples/vehicle with gist 14.1.0 imported,
+    60 findings became 27,978 (EFF-001 27,423, LOG-003 489). The checks that
+    *are* meaningful over a closure are the closure-safe ones, and the
+    reasoning stage already reruns exactly those over HOLOS's closure.
+    """
+    return (
+        f"--inference {inference!r} is not available on the checks path "
+        "(none/rdfs are). Most checks are written for the asserted graph and "
+        "flood over an OWL2-RL closure -- 60 findings became 27,978 on "
+        "examples/vehicle. Run the reasoning stage, which reruns the "
+        "closure-safe checks over HOLOS's OWL2-RL closure."
+    )
 SPARQL_ENGINES = ("both", "sparql", "native+sparql")
 
 
@@ -108,12 +128,7 @@ def rdfs_closure_for(graph: Graph, inference: str) -> Graph:
     if inference == "none":
         return graph
     if inference != "rdfs":
-        raise ValueError(
-            f"--inference {inference!r} is not available (none/rdfs are); the "
-            "SHACL engine has no OWL2-RL reasoner, and downgrading to RDFS "
-            "would drop findings that depend on OWL2-RL rules. Run the "
-            "reasoning stage for an OWL2-RL closure."
-        )
+        raise ValueError(_inference_refusal(inference))
     return rdfs_closure(graph)
 
 
@@ -156,10 +171,11 @@ def run_registry_suite_on_graph(
       spellings cannot drift.
 
     ``inference`` may be ``"none"`` or ``"rdfs"``. ``"owlrl"``/``"both"`` used
-    to be served by pyshacl and now raise `ValueError`: the native engine has
-    no OWL2-RL reasoner, and silently downgrading to RDFS would drop findings
-    that depend on OWL2-RL-specific rules. OWL2-RL closure is still available,
-    as its own stage -- `reasoning/backends/owlrl_backend.py`.
+    to be served by pyshacl and now raise `ValueError`. Not for want of an
+    engine any more -- the SHACL engine has OWL2-RL since semops-system 0.34.0
+    -- but because most checks flood over a closure; see `_inference_refusal`.
+    The OWL2-RL closure is its own stage, `reasoning/backends/owlrl_backend.py`,
+    which reruns only the closure-safe checks over it.
 
     If a future check is ever added in SHACL only (no `.rq` twin),
     ``"sparql"`` would silently miss it -- `tests/test_check_coverage.py`
@@ -173,12 +189,7 @@ def run_registry_suite_on_graph(
     # was accepted and ignored -- and `--engine sparql` is the combination this
     # repo's own walkthrough recommends for CI.
     if inference not in ("none", "rdfs"):
-        raise ValueError(
-            f"--inference {inference!r} is not available (none/rdfs are); the "
-            "SHACL engine has no OWL2-RL reasoner, and downgrading to RDFS "
-            "would drop findings that depend on OWL2-RL rules. Run the "
-            "reasoning stage for an OWL2-RL closure."
-        )
+        raise ValueError(_inference_refusal(inference))
 
     # Materialised once, here, so both arms read the same graph.
     #

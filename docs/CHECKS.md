@@ -2,7 +2,7 @@
 
 Generated from `registry.json` by `docs/generate_checks_md.py` -- 61 checks across 10 categories. Do not hand-edit; re-run the generator instead.
 
-`registry.json` is shared data: the same file ships in the VS Code extension, which loads it at runtime and can be pointed at a checkout of this repo instead. So it declares every check *any* implementation produces, and the 3 the CLI cannot run are marked below.
+`registry.json` is shared data: the same file ships in the VS Code extension, which loads it at runtime and can be pointed at a checkout of this repo instead. So it declares every check *any* implementation produces, and the 1 the CLI cannot run are marked below.
 
 To add a check of your own, see [`EXTENDING.md`](EXTENDING.md) for the mechanics and [`../examples/riverside_library/README.md`](../examples/riverside_library/README.md) for a runnable worked example. Note that the registry declares what a finding is *called*; it does not decide which checks run -- discovery is filesystem-based, so a query with no entry here still runs and reports `UNMAPPED`, and an entry here with no file never fires at all.
 
@@ -300,7 +300,6 @@ To add a check of your own, see [`EXTENDING.md`](EXTENDING.md) for the mechanics
 
 ### `REA-005` -- Individual both owl:sameAs and owl:differentFrom the same node
 
-- **Not available in the CLI** -- implemented in the VS Code extension only.
 - **Default severity:** Violation
 - **Metric:** logical consistency
 - **Description:** After closure, one individual is asserted (or inferred) to be both owl:sameAs and owl:differentFrom the same other individual. The two are direct contradictions: sameAs says the IRIs denote one thing, differentFrom says they denote two, and no model satisfies both. Usually an alignment merged from two sources that disagreed, and it stays invisible until something reasons over the identity links rather than reading them.
@@ -309,7 +308,6 @@ To add a check of your own, see [`EXTENDING.md`](EXTENDING.md) for the mechanics
 
 ### `REA-006` -- Reasoner-derived contradiction (unclassified)
 
-- **Not available in the CLI** -- implemented in the VS Code extension only.
 - **Default severity:** Violation
 - **Metric:** logical consistency
 - **Description:** The reasoning ruleset derived a contradiction it labelled with a reason this suite does not yet render specifically. Reported rather than dropped: an unrecognised reason is still a contradiction the reasoner found, and silently discarding it would be the worst of the available answers. Firing at all means the ruleset has grown a case its reader has not -- the fix is to add it, not to widen this.

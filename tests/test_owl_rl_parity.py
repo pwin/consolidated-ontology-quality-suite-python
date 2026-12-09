@@ -86,12 +86,17 @@ CASES = {
                                              "ex:q owl:inverseOf ex:p . ex:a ex:p ex:b . ex:a a ex:A ."),
 }
 
-#: Contradictions no check here catches under either engine. HOLOS's own
-#: inconsistency report does, which is the case for surfacing it.
-REPORTED_ONLY_BY_HOLOS = {
-    "complementOf": ("cls-com", "ex:NotA owl:complementOf ex:A . ex:x a ex:NotA , ex:A ."),
-    "sameAs forced onto differentFrom": ("eq-diff1", "ex:p a owl:FunctionalProperty . ex:q rdfs:subPropertyOf ex:p . "
-                                                     "ex:x ex:p ex:a . ex:x ex:q ex:b . ex:a owl:differentFrom ex:b ."),
+#: Contradictions no query here catches under either closure. HOLOS's own
+#: inconsistency report names them, and the backend reports them as
+#: REA-005/006 -- name -> (rule, check, focus, Turtle).
+REPORTED_FROM_THE_CLOSURE = {
+    "complementOf": ("cls-com", "REA-006", "x",
+                     "ex:NotA owl:complementOf ex:A . ex:x a ex:NotA , ex:A ."),
+    "sameAs forced onto differentFrom": ("eq-diff1", "REA-005", "a",
+                                         "ex:p a owl:FunctionalProperty . ex:q rdfs:subPropertyOf ex:p . "
+                                         "ex:x ex:p ex:a . ex:x ex:q ex:b . ex:a owl:differentFrom ex:b ."),
+    "disjoint properties": ("prp-pdw", "REA-006", "a",
+                            "ex:p owl:propertyDisjointWith ex:q . ex:a ex:p ex:b . ex:a ex:q ex:b ."),
 }
 
 
@@ -105,14 +110,20 @@ def _owlrl_closure(graph):
     return closure
 
 
+_HOLOS_CLOSURE_AND_REPORT = owlrl_backend.closure_and_report
+
+
 def _findings(graph, closure, monkeypatch):
     """What the backend reports for ``graph`` with ``closure`` computing the closure.
 
-    A blank-node focus is reduced to a marker, because each engine labels
-    blank nodes its own way."""
+    Only the closure is swapped. HOLOS's contradiction report, which REA-005
+    and REA-006 come from, stays HOLOS's, so the comparison is between the
+    two closures and nothing else. A blank-node focus is reduced to a marker,
+    because each engine labels blank nodes its own way."""
     with monkeypatch.context() as m:
         if closure is not None:
-            m.setattr(owlrl_backend, "materialize_closure", closure)
+            m.setattr(owlrl_backend, "closure_and_report",
+                      lambda g: (closure(g), _HOLOS_CLOSURE_AND_REPORT(g)[1]))
         rows, outcomes = owlrl_backend.run_owlrl_checks(graph, REGISTRY, DIRS)
     assert [o.check_id for o in outcomes if o.error] == []
     return sorted({(r.check_id, r.focus_node if r.focus_node.startswith("http") else "_:")
@@ -135,14 +146,44 @@ def test_holos_and_owlrl_closures_give_the_same_findings(name, monkeypatch):
         assert expected_check in {check for check, _focus in holos}
 
 
-@pytest.mark.parametrize("name", REPORTED_ONLY_BY_HOLOS)
-def test_contradictions_only_the_holos_report_names(name, monkeypatch):
-    rule, body = REPORTED_ONLY_BY_HOLOS[name]
+@pytest.mark.parametrize("name", REPORTED_FROM_THE_CLOSURE)
+def test_contradictions_the_queries_miss_come_from_the_closures_report(name, monkeypatch):
+    """REA-005/006: what HOLOS's rules conclude `false` about, and no query
+    sees. The same split as SemOps System's `semops check` and the VS Code
+    extension."""
+    rule, check, focus, body = REPORTED_FROM_THE_CLOSURE[name]
     graph = _graph(body)
-    assert _findings(graph, None, monkeypatch) == _findings(graph, _owlrl_closure, monkeypatch) == []
     with HolosSession(graph) as session:
         report = session.entail("owl-rl")
     assert rule in {i["rule"] for i in report["inconsistencies"]}
+    findings = _findings(graph, None, monkeypatch)
+    assert findings == [(check, f"https://example.org/t#{focus}")]
+    assert findings == _findings(graph, _owlrl_closure, monkeypatch)
+
+
+def test_same_and_different_names_the_other_as_value_and_rule_in_message():
+    graph = _graph(REPORTED_FROM_THE_CLOSURE["sameAs forced onto differentFrom"][3])
+    rows, _ = owlrl_backend.run_owlrl_checks(graph, REGISTRY, DIRS)
+    (row,) = rows
+    assert (row.check_id, row.value, row.sources) == ("REA-005", "https://example.org/t#b", ["owlrl-closure"])
+    assert row.message == ("https://example.org/t#a is both owl:sameAs and owl:differentFrom "
+                           "https://example.org/t#b, after the OWL 2 RL closure (rule eq-diff1).")
+    assert row.severity == "Violation" and row.title  # from the registry
+
+
+def test_what_rea_001_to_004_report_is_not_reported_again():
+    """`cax-dw` is REA-001's contradiction, found by its query over the
+    closure; the report's copy of it must not become a REA-006 as well."""
+    rows, _ = owlrl_backend.run_owlrl_checks(_graph(CASES["subclass chain"][1]), REGISTRY, DIRS)
+    assert {r.check_id for r in rows} == {"REA-001"}
+
+
+def test_a_blank_node_is_never_named_by_its_label():
+    graph = _graph("ex:NotA owl:complementOf ex:A . [] a ex:NotA , ex:A .")
+    rows, _ = owlrl_backend.run_owlrl_checks(graph, REGISTRY, DIRS)
+    (row,) = rows
+    assert row.check_id == "REA-006"
+    assert "[a blank node]" in row.message
 
 
 def _example(*parts):

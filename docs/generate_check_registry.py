@@ -97,7 +97,7 @@ CLOSURE_SAFE = {"LOG-001", "LOG-002", "LOG-004", "LOG-005"}
 # the page reads as a promise the Python CLI does not keep. The mirror of
 # this list lives in that repo's checks/registryCoverage.test.ts, which names
 # the checks only the Python CLI can produce.
-EXTENSION_ONLY = {"REA-005", "REA-006", "VOC-001"}
+EXTENSION_ONLY = {"VOC-001"}
 SEV_CLASS = {"Violation": "violation", "Warning": "warning", "Info": "info"}
 
 
