@@ -69,6 +69,15 @@ The two closures gave identical findings on every fixture compared, and
 `tests/test_owl_rl_parity.py` keeps owlrl running against HOLOS to say so --
 see "OWL 2 RL is HOLOS's since 0.32.0" in docs/ARCHITECTURE.md.
 
+The closure also reports its own contradictions, each with the OWL 2 RL rule
+that concluded `false`. Two kinds no query sees become findings. `REA-005`
+is an individual both `owl:sameAs` and `owl:differentFrom` another, which a
+functional property can force. `REA-006` is any other contradiction, such as
+an individual in a class and its `owl:complementOf`, or two disjoint
+properties both holding. Contradictions REA-001 to REA-004 already report are
+not repeated. SemOps System's `semops check` and the VS Code extension
+report the same two checks the same way.
+
 **Sound but not complete** for full OWL2 DL: OWL2 RL is a deliberately
 tractable fragment (see the profile table above).
 A class can be genuinely unsatisfiable in full OWL2 DL without any RL rule

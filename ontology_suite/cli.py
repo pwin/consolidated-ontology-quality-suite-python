@@ -502,8 +502,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
              "to be a parameter of the SHACL arm alone, which left the two arms checking different "
              "graphs and did nothing at all under --engine sparql. Expect findings to move in both "
              "directions: entailed triples reveal some and resolve others. 'owlrl'/'both' are "
-             "gone -- the SHACL engine has no OWL2-RL reasoner, and the OWL2-RL closure is its own "
-             "stage (reasoning/backends/owlrl_backend.py).",
+             "refused: most checks flood over an OWL2-RL closure (60 findings became 27,978 on "
+             "examples/vehicle), so that closure is its own stage, which reruns only the "
+             "closure-safe checks (reasoning/backends/owlrl_backend.py).",
     )
     _add_engine_arg(chk)
     chk.add_argument("--out-dir", default="out/checks")

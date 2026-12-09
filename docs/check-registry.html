@@ -429,8 +429,8 @@ a:focus-visible, summary:focus-visible {
     <div class="stat"><b>61</b><span>checks in the registry</span></div>
     <div class="stat"><b>44</b><span>SPARQL formulations</span></div>
     <div class="stat"><b>21</b><span>with a SHACL twin</span></div>
-    <div class="stat"><b>14</b><span>native Python checks</span></div>
-    <div class="stat"><b>3</b><span>extension-only</span></div>
+    <div class="stat"><b>16</b><span>native Python checks</span></div>
+    <div class="stat"><b>1</b><span>extension-only</span></div>
   </div>
 </header>
 
@@ -486,7 +486,7 @@ kinds:</p>
 <td>The condition is a graph pattern over one merged graph. This is the default and covers most checks.</td></tr>
 <tr><td><strong>SHACL shape</strong></td><td><code>shapes/&lt;category&gt;.ttl</code></td><td>21</td>
 <td>Always paired with a SPARQL twin, never alone &mdash; the pair exists to cross-validate.</td></tr>
-<tr><td><strong>Native Python</strong></td><td><code>reasoning/</code>, <code>dataquality/</code></td><td>14</td>
+<tr><td><strong>Native Python</strong></td><td><code>reasoning/</code>, <code>dataquality/</code></td><td>16</td>
 <td>There is no single graph to pattern-match: profile membership, an external reasoner's verdict,
 or a comparison against a <em>separate</em> ontology.</td></tr>
 </tbody>
@@ -1143,7 +1143,7 @@ them.</p>
 <p class="metric">logical consistency</p>
 <p class="desc">After closure, one individual is asserted (or inferred) to be both owl:sameAs and owl:differentFrom the same other individual. The two are direct contradictions: sameAs says the IRIs denote one thing, differentFrom says they denote two, and no model satisfies both. Usually an alignment merged from two sources that disagreed, and it stays invisible until something reasons over the identity links rather than reading them.</p>
 <p class="fix"><span class="fix-label">Fix</span>Decide which is correct and remove the other. If the pair came from an automated alignment, the differentFrom is usually the assertion to trust and the sameAs the one to withdraw.</p>
-<div class="check-foot"><span class="badge badge-native">VS Code extension</span></div>
+<div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
 </article>
 <article class="check sev-violation" id="REA-006">
@@ -1155,7 +1155,7 @@ them.</p>
 <p class="metric">logical consistency</p>
 <p class="desc">The reasoning ruleset derived a contradiction it labelled with a reason this suite does not yet render specifically. Reported rather than dropped: an unrecognised reason is still a contradiction the reasoner found, and silently discarding it would be the worst of the available answers. Firing at all means the ruleset has grown a case its reader has not -- the fix is to add it, not to widen this.</p>
 <p class="fix"><span class="fix-label">Fix</span>Read the message for the raw reason and the nodes involved. If this recurs, the reason needs adding to the reader in checks/reasoningRunner.ts so it reports under a specific id.</p>
-<div class="check-foot"><span class="badge badge-native">VS Code extension</span></div>
+<div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
 </article>
 <article class="check sev-info" id="REA-010">

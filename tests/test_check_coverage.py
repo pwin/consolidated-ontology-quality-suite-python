@@ -62,6 +62,9 @@ def test_every_registered_check_is_implemented_somewhere():
         "REA-010", "REA-011", "REA-012",
         # reasoning/backends/external_backend.py
         "REA-020", "REA-021", "REA-022",
+        # reasoning/backends/owlrl_backend.py::contradiction_results -- off
+        # the inconsistencies HOLOS's OWL 2 RL closure reports
+        "REA-005", "REA-006",
         # dataquality/data_quality.py::conformance_to_rows
         "CNF-001", "CNF-002", "CNF-003", "CNF-004", "CNF-005",
         # sketch/bind_analysis.py::bind_report_to_rows -- reads TARQL query
@@ -98,10 +101,10 @@ EXTENSION_ONLY_IDS = {
     # since the namespace guard that makes it usable needs the set of
     # namespaces the graph declares anything in.
     "VOC-001",
-    # checks/reasoningRunner.ts -- reported off the EYE closure's own
-    # contradiction reasons. This repo's reasoning tier is owlrl and does
-    # not surface either reason.
-    "REA-005", "REA-006",
+    # REA-005 and REA-006 were here until this repo's reasoning tier moved to
+    # HOLOS, whose OWL 2 RL closure reports the contradictions both name.
+    # They are native-Python ids now (above), split the way SemOps System's
+    # `semops check` and the extension's reasoningRunner.ts split them.
 }
 
 
@@ -141,8 +144,14 @@ def test_the_dual_formulation_set_has_not_grown_unnoticed():
 def test_extension_only_ids_are_not_implemented_here():
     """The other direction, and the one that rots quietly: if this repo ever
     grows an implementation for one of these, the exemption above stops being
-    true and starts hiding a real coverage claim."""
-    here = _sparql_ids() | _shacl_ids()
+    true and starts hiding a real coverage claim.
+
+    Native code counts as an implementation too. Reading only `.rq` files and
+    shapes, this test could not notice REA-005/006 arriving in the reasoning
+    backend."""
+    from ontology_suite.reasoning.backends.owlrl_backend import CONTRADICTION_CHECKS
+
+    here = _sparql_ids() | _shacl_ids() | set(CONTRADICTION_CHECKS)
     overlap = sorted(EXTENSION_ONLY_IDS & here)
     assert overlap == [], (
         f"{overlap} now have an implementation in this repo -- drop them from "

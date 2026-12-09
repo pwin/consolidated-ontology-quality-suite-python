@@ -275,9 +275,9 @@ pyshacl's own in-process ones do).
 
 `--inference rdfs` is supported (materialised into the data graph before
 validation, the same semantics pyshacl's own RDFS option had).
-`--inference owlrl`/`both` raise rather than silently downgrading: the engine
-has no OWL2-RL reasoner, and RDFS-only entailment would drop real findings
-that depend on OWL2-RL-specific rules. `reasoning/backends/owlrl_backend.py`'s
+`--inference owlrl`/`both` raise. The engine has had OWL2-RL since
+semops-system 0.34.0, but most checks flood over an OWL2-RL closure (measured
+below, under "OWL 2 RL is HOLOS's"), so the closure stays its own stage. `reasoning/backends/owlrl_backend.py`'s
 OWL2-RL closure, computed by HOLOS since 0.32.0, remains the way to get one,
 as its own stage.
 
@@ -380,7 +380,7 @@ as an independent implementation, which is still the reason to keep it.
 
 The paragraph above says the direction of travel is for rdflib to become a
 parsing and term-model facade. This is where that stands, measured against
-`semops-system` 0.32.0 rather than estimated. rdflib is imported by 35 files
+`semops-system` 0.34.0 rather than estimated. rdflib is imported by 35 files
 in the package and 45 in the tests.
 
 Up to 0.31.1, `holos.Store` was a store, not a graph library: `add`, `load`,
@@ -391,6 +391,9 @@ a graph library. It now has terms as objects that keep their kind (`IRI`,
 `triples()`, `subjects()`, `predicates()`, `objects()`, `value()`, `items()`.
 It also gained `load_text()` for a `str` or `bytes`, `serialize()`,
 `prefixes()`/`prefixes_text()`, and `entail(profile="rdfs" | "owl-rl")`.
+0.33.0 added `holosdb.parse_results()`, which reads another engine's SPARQL
+results, and 0.34.0 gave each `entail` inconsistency the terms its rule
+matched and gave the SHACL engine `inference="owl-rl"`.
 
 **What the engines take, and have:** evaluation (SPARQL is HOLOS's and SHACL
 is the SHACL engine's), the OWL 2 RL closure (HOLOS, since 0.32.0 -- see
@@ -400,7 +403,7 @@ extension, which is one of the reasons `io_utils.py` exists at all -- see its
 docstring, point 2.
 
 **What stays on rdflib, and why.** Each of these was checked against the
-installed 0.32.0, not assumed:
+installed 0.34.0, not assumed:
 
 | Job | Where it stands |
 |---|---|
@@ -408,7 +411,7 @@ installed 0.32.0, not assumed:
 | Graph traversal | 118 call sites across the package: `.subjects()` 40, `.subject_objects()` 31, `.objects()` 24, `.value()` 20, `.triples()` 3. Up to 0.31.1 `Store` had no accessor API, so each would have become a SPARQL query, the wrong shape inside per-shape and per-result loops (`registry.resolve_check_id`, `merge._path_expression`). 0.32.0 has the accessors. Moving them waits on the term model, since those call sites hold rdflib graphs. |
 | Parsing from text | **Closed upstream in 0.32.0** by `Store.load_text`, and `checks/holos_sparql.py` uses it. The test fixtures and `docgen/turtle_parser.py` still parse with rdflib, because what they build is an rdflib graph. |
 | Parsing over HTTP | `ontologyeval/ontology_evaluation.py` resolves a vocabulary by IRI. Fetching stays the caller's job (see below). `load_text` is what lets it hand the fetched bytes to HOLOS, which is not done yet. |
-| Reading another engine's results | `remote/fuseki.py` parses a remote endpoint's SPARQL JSON with rdflib's `Result.parse`. HOLOS produces results; it does not read a foreign engine's result format. |
+| Reading another engine's results | **Closed upstream in 0.33.0** by `holosdb.parse_results`, which reads JSON, XML or TSV results into the rows `Store.query()` returns. Not moved yet: `remote/fuseki.py`'s `run_query` is documented to return an rdflib `Result` (`.graph`, `.vars`, `.askAnswer`), and its CONSTRUCT path hands callers an rdflib graph. Moving means a typed return for SELECT and ASK, which is an API change, best made with a release note. |
 | Holding results | Both engines hand back Turtle or N-Triples, which the suite parses into an rdflib results graph for `merge.py` to read. |
 
 So the facade is thinner than it was. What stands in the way now is this
@@ -462,24 +465,39 @@ triples, and the suite dropped them on the way into HOLOS anyway
 running, with owlrl as a development dependency whose job is now to disagree
 with HOLOS.
 
-Two things are not moved yet:
+Two things followed the switch:
 
-- **The inconsistency report.** Two of the 31 contradictions are ones no
-  check here catches under either engine: an individual in a class and its
-  `owl:complementOf` (rule `cls-com`), and a functional property forcing
-  `owl:sameAs` onto two `owl:differentFrom` individuals (`eq-diff1`). HOLOS
-  reports both. Surfacing that report would be a new finding, and so a new
-  registry entry.
-- **The wording.** The registry's descriptions of REA-001, REA-004, REA-012,
-  REA-020 and REA-022, and REA-022's title, still say "owlrl", and so does
-  the unavailable-reasoner finding in `external_backend.py` that mirrors
-  REA-022. The registry is held identical across three copies (see the next
-  section), so those change in all three at once.
+- **The inconsistency report is findings.** Two of the 31 contradictions
+  are ones no query here catches under either engine: an individual in a
+  class and its `owl:complementOf` (rule `cls-com`), and a functional property
+  forcing `owl:sameAs` onto two `owl:differentFrom` individuals (`eq-diff1`).
+  HOLOS's report names both, and the backend now reports them under the two
+  registry checks written for this, which until then only the VS Code
+  extension produced. REA-005 covers `eq-diff1`/`eq-diff2`, with the other
+  individual as the value. REA-006 covers every other rule that concludes
+  `false`. The clashes REA-001 to REA-004 already find by query (`cax-dw`,
+  `cls-nothing2`, `prp-asyp`, `prp-irp`) are left to them. This is the split
+  SemOps System's `semops check` makes (0.34.0) and the extension follows,
+  messages word for word. See `contradiction_results` in the backend.
+- **The wording.** The registry's REA-001/004/012/020/022 text no longer
+  names the owlrl package. It changed in all three copies: here (#9), SemOps
+  System (#71, in 0.33.0) and the extension (0.19.0).
 
-The checks path still has no OWL 2 RL inference: the SHACL engine's
-`inference` parameter accepts `none`, `rdfs`, `rules` and `rules-iterated` in
-0.32.0, and `rules` is SHACL-AF `sh:rule` materialisation, a different thing.
-See `--inference owlrl` below.
+The checks path keeps refusing `--inference owlrl`, though 0.34.0 gave the
+SHACL engine `inference="owl-rl"` and the original reason -- no engine -- is
+gone. The reason now is measured. Running the whole registry over HOLOS's
+OWL 2 RL closure:
+
+| Graph | asserted | RDFS closure | OWL 2 RL closure |
+|---|---|---|---|
+| `examples/acme_robotics/*.ttl` | 37 findings | 44 | 66 |
+| `examples/vehicle` + gist 14.1.0 | 60 findings | 60 | 27,978 |
+
+EFF-001 accounts for 27,423 of the vehicle findings and LOG-003 for 489:
+checks written for the asserted graph read every entailed edge as a fault.
+The checks that mean something over a closure are the closure-safe ones, and
+the reasoning stage already reruns exactly those over this closure. So the
+refusal stays, with that reason in its message (`pipeline._inference_refusal`).
 
 `owlready2` and HermiT stay for a firmer reason:
 SemOps has no OWL 2 DL reasoner at all, and OWL-RL is deliberately a tractable
@@ -524,8 +542,10 @@ until something checks it.
   produces none, so the count is zero on every path the suite itself takes.
   The guard stays for a graph from anywhere else.
 - **`--inference owlrl`/`both` are gone** from the checks path. pyshacl served
-  them; the `shacl` engine has no OWL2-RL reasoner (still true in 0.32.0),
-  and downgrading to RDFS would drop findings that depend on OWL2-RL rules.
+  them. The `shacl` engine has had OWL2-RL since 0.34.0, but the registry's
+  checks flood over that closure (60 findings to 27,978 on vehicle; see "OWL
+  2 RL is HOLOS's"), and downgrading to RDFS would drop findings that depend
+  on OWL2-RL rules.
   OWL2-RL closure remains available as its own stage
   (`reasoning/backends/owlrl_backend.py`), computed by HOLOS.
 - **`--engine shacl` and `native` are the same thing now**, as are `both` and

@@ -80,6 +80,11 @@ NOT_PRODUCED_BY_THE_REGISTRY_SUITE = {
     # reasoning/backends/owlrl_backend.py -- rerun against the owlrl closure,
     # not the as-authored graph. Exercised by tests/test_external_reasoner.py.
     "REA-001", "REA-002", "REA-003", "REA-004",
+    # reasoning/backends/owlrl_backend.py::contradiction_results -- off the
+    # inconsistencies HOLOS's OWL 2 RL closure reports, which this sweep
+    # (the registry suite over the as-authored graph) never computes.
+    # Exercised by tests/test_owl_rl_parity.py.
+    "REA-005", "REA-006",
     # reasoning/profile.py -- a syntactic OWL2 profile classification, not a
     # graph pattern. Exercised by the `ontology` stage's profile tests.
     "REA-010", "REA-011", "REA-012",
@@ -98,15 +103,14 @@ NOT_PRODUCED_BY_THE_REGISTRY_SUITE = {
     # same reason (sparql_runner.SUBJECT_SPECIFIC_DIRS). Exercised by
     # tests/test_bind_facts_graph.py against examples/tarql_facts/.
     "TQL-004", "TQL-005",
-    # Declared in the shared registry, implemented only in the VS Code
-    # extension (consolidated_ontology_suite_webapp/src/checks/): VOC-001 is
-    # a closed-world scan of the axiom positions, REA-005/REA-006 are
-    # contradiction reasons off that project's EYE closure, which this
-    # repo's owlrl tier does not surface. Nothing here can make them fire,
-    # by design -- the registry is shared data, and an id the extension
-    # emits has to be declared somewhere both sides can read. Pinned as an
-    # exact set in tests/test_check_coverage.py's EXTENSION_ONLY_IDS.
-    "REA-005", "REA-006", "VOC-001",
+    # Declared in the shared registry, implemented in the VS Code extension
+    # (consolidated_ontology_suite_webapp/src/checks/) and in SemOps System's
+    # `semops check`, not here: VOC-001 is a closed-world scan of the axiom
+    # positions. Nothing here can make it fire, by design -- the registry is
+    # shared data, and an id the other tiers emit has to be declared
+    # somewhere all of them can read. Pinned as an exact set in
+    # tests/test_check_coverage.py's EXTENSION_ONLY_IDS.
+    "VOC-001",
 }
 
 # Registry checks that *are* part of the SPARQL/SHACL suite and that no

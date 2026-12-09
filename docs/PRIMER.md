@@ -108,7 +108,8 @@ this is the axis most often left on a shallower setting than intended.
 | `--inference` | `none` (default), `rdfs` | materialises an RDFS closure before the checks run, so entailed triples are visible to them. Applied once to the graph both formulations read |
 | `--profile` | `EL`, `QL`, `RL` (repeatable) | **off by default.** No OWL2 profile violation is reported (`REA-010/011/012`) unless you ask for a profile explicitly |
 
-The OWL2-RL closure and its pattern checks (`REA-001..004`, `LOG-001..007`)
+The OWL2-RL closure and its pattern checks (`REA-001..004`, `LOG-001..007`),
+plus the contradictions the closure itself reports (`REA-005`, `REA-006`),
 are sound but *not complete* for OWL2 DL: a class can be genuinely
 unsatisfiable without any of them firing. That is what the external DL
 reasoner adds, and when it cannot run you get `REA-022` saying so
@@ -133,7 +134,7 @@ writes, and what is in them, see `REPORTS.md`.
 | You want to... | Run | Docs |
 |---|---|---|
 | Assess an ontology's own quality/expressivity/consistency | `ontology` | this doc §4 |
-| Run the full registry (58 of its 61 checks; the other three -- `VOC-001`, `REA-005`, `REA-006` -- are the VS Code extension's) against ontology and/or data | `checks` | `CHECKS.md` |
+| Run the full registry (60 of its 61 checks, `REA-005`/`REA-006` among them from the reasoning stage's OWL2-RL closure; the one left, `VOC-001`, is the VS Code extension's and `semops check`'s) against ontology and/or data | `checks` | `CHECKS.md` |
 | Check TARQL/oxi-gen queries against the ontology, no CSV needed | `sketch` | `TESTING_TARQL.md` |
 | Review a query folder for BIND drift and unbound variables, no ontology or CSV needed | `sketch` | `TESTING_TARQL.md` |
 | Actually produce RDF from CSV | `triplify` | this doc §5 |

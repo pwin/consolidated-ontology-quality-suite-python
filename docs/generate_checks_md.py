@@ -29,13 +29,15 @@ CATEGORY_TITLES = {
     "vocabulary": "Vocabulary integrity (closed-world axiom references)",
 }
 
-# Declared in the shared registry, implemented only in the VS Code extension
-# (consolidated_ontology_suite_webapp/src/checks/). Marked here because this
-# catalogue is otherwise read as a list of what `ontology-quality-suite` runs,
-# and three of the entries are not. Kept in step with
+# Declared in the shared registry, implemented in the VS Code extension
+# (consolidated_ontology_suite_webapp/src/checks/) and SemOps System's
+# `semops check`, not here. Marked because this catalogue is otherwise read
+# as a list of what `ontology-quality-suite` runs, and this entry is not.
+# REA-005/006 left the set when the reasoning backend moved to HOLOS, whose
+# OWL 2 RL report names their contradictions. Kept in step with
 # tests/test_check_coverage.py's EXTENSION_ONLY_IDS, which is what fails if
 # one of them ever grows an implementation here.
-EXTENSION_ONLY = {"REA-005", "REA-006", "VOC-001"}
+EXTENSION_ONLY = {"VOC-001"}
 
 
 def main() -> None:
