@@ -1,6 +1,6 @@
 [project]
 name = "ontology-quality-suite"
-version = "0.30.0"
+version = "0.31.0"
 description = "Ontology Quality Suite -- assess OWL2 DL/RL/QL ontologies, TARQL/oxi-gen CONSTRUCT-query sketches, and the RDF data graphs they triplify -- structural, logical, documentation, efficiency, style, data quality, OWL2 profile membership, and reasoner-based consistency -- plus ontology-version and TARQL/ontology consistency checking with suggested repair diffs, locally or against a live Fuseki triplestore."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
@@ -63,13 +63,13 @@ dependencies = [
     # reasoning/backends/owlrl_backend.py is HOLOS's rather than the owlrl
     # package's.
     #
-    # 0.34.0 is the floor because the engine embeds its own copy of
-    # registry.json, which test_embedded_registry_parity holds equal to this
-    # one, and 0.33.0 was the first to carry the registry's OWL 2 RL wording.
-    # 0.34.0 rather than 0.33.0 because it is the release the VS Code
-    # extension takes (its 0.19.0), so the three repositories are at one
-    # SemOps version, which is what SemOps System's check_pins.py checks.
-    "semops-system>=0.34.0,<0.35",
+    # The engine embeds its own copy of registry.json, which
+    # test_embedded_registry_parity holds equal to this one, and 0.33.0 was the
+    # first to carry the registry's OWL 2 RL wording. The floor is 0.34.1, the
+    # [platform] version in SemOps System's versions.toml, which is the pin
+    # every consumer shares and what its check_pins.py checks; the VS Code
+    # extension takes the same release in its 0.19.1.
+    "semops-system>=0.34.1,<0.35",
     "pandas>=2.0.0",
     "matplotlib>=3.7.0",
     "tabulate>=0.9.0",
