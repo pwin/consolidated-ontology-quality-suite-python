@@ -92,8 +92,8 @@ def test_every_registered_check_is_implemented_somewhere():
 # Being declared is not the same as being runnable, which is why they are
 # named here rather than folded into `native_python_ids` above: nothing in
 # this package can produce them, and a reader of registry.json deserves to
-# be able to find that out. The mirror -- the nine checks only this CLI can
-# produce -- is pinned in that repo's checks/registryCoverage.test.ts.
+# be able to find that out. The mirror -- the eleven checks only this CLI can
+# produce -- is pinned in that repo's src/checks/registryCoverage.test.ts.
 EXTENSION_ONLY_IDS = {
     # checks/vocabularyChecks.ts -- a closed-world scan of the axiom
     # positions. Not expressible in SHACL (open-world semantics never
