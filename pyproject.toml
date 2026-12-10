@@ -1,6 +1,6 @@
 [project]
 name = "ontology-quality-suite"
-version = "0.32.0"
+version = "0.32.1"
 description = "Ontology Quality Suite -- assess OWL2 DL/RL/QL ontologies, TARQL/oxi-gen CONSTRUCT-query sketches, and the RDF data graphs they triplify -- structural, logical, documentation, efficiency, style, data quality, OWL2 profile membership, and reasoner-based consistency -- plus ontology-version and TARQL/ontology consistency checking with suggested repair diffs, locally or against a live Fuseki triplestore."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
@@ -65,11 +65,12 @@ dependencies = [
     #
     # The engine embeds its own copy of registry.json, which
     # test_embedded_registry_parity holds equal to this one, and 0.33.0 was the
-    # first to carry the registry's OWL 2 RL wording. The floor is 0.34.1, the
+    # first to carry the registry's OWL 2 RL wording. The floor is 0.34.2, the
     # [platform] version in SemOps System's versions.toml, which is the pin
-    # every consumer shares and what its check_pins.py checks; the VS Code
-    # extension takes the same release in its 0.19.1.
-    "semops-system>=0.34.1,<0.35",
+    # every consumer shares and what its check_pins.py checks. 0.34.2 names an
+    # OWL 2 RL clash's terms in value order (pwin/SemopsSystem#104), which is
+    # how REA-005 here already chose its focus.
+    "semops-system>=0.34.2,<0.35",
     "pandas>=2.0.0",
     "matplotlib>=3.7.0",
     "tabulate>=0.9.0",

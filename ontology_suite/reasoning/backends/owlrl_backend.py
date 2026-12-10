@@ -164,12 +164,15 @@ def contradiction_results(report: Dict[str, Any]) -> Graph:
         if not terms or not isinstance(terms[0], (URIRef, BNode)):
             continue
         if rule in SAME_AND_DIFFERENT:
-            # The pair is symmetric, and HOLOS lists it in the order the
-            # triples were loaded -- which here is rdflib's N-Triples
-            # serialisation, and that changes between processes with the
-            # hash seed. Found by the same test passing alone and failing in
-            # the full run. So the focus is whichever sorts first, and a
-            # report says the same thing on every run.
+            # The pair is symmetric. Up to semops-system 0.34.1 HOLOS listed
+            # it in the order the triples were loaded -- which here is
+            # rdflib's N-Triples serialisation, and that changes between
+            # processes with the hash seed. Found by the same test passing
+            # alone and failing in the full run. So the focus is whichever
+            # sorts first, and a report says the same thing on every run.
+            # From 0.34.2 HOLOS orders the pair by value itself, IRIs by
+            # lexical form and blank nodes last (pwin/SemopsSystem#104); the
+            # sort stays, because it is this suite's promise, not HOLOS's.
             terms[:2] = sorted(terms[:2], key=lambda t: (isinstance(t, BNode), str(t)))
         first, rest = terms[0], terms[1:]
         if rule in SAME_AND_DIFFERENT:
