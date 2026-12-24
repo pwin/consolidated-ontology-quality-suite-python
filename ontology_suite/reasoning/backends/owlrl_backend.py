@@ -66,7 +66,12 @@ checks written for exactly this:
 
 The clashes REA-001 to REA-004 already report as queries over the closure
 (``cax-dw``, ``cls-nothing2``, ``prp-asyp``, ``prp-irp``) are left to them,
-so no contradiction is reported twice.
+so no contradiction is reported twice. So are two that semops-system 0.36.0
+added (pwin/SemopsSystem#118), comparing literals by value, which checks
+outside the reasoning category already report: two values of a functional
+data property (``prp-fp``) is LOG-002's, and an ill-typed literal
+(``dt-not-type``) is DAT-001's. A data property's maximum cardinality broken
+by data values (``cls-maxc2``) has no other check and is REA-006.
 
 This is the split SemOps System's ``semops check`` makes
 (``crates/semops-checks/src/run/reasoning.rs``, since 0.34.0) and the VS
@@ -95,8 +100,10 @@ SOURCE = "owlrl-closure"
 #: The rules whose clash is REA-005.
 SAME_AND_DIFFERENT = ("eq-diff1", "eq-diff2")
 
-#: The rules REA-001 to REA-004 cover, as queries over the closure.
-COVERED_ELSEWHERE = ("cax-dw", "cls-nothing2", "prp-asyp", "prp-irp")
+#: The rules REA-001 to REA-004 cover, as queries over the closure, and the two
+#: LOG-002 (a functional data property's values) and DAT-001 (an ill-typed
+#: literal) cover.
+COVERED_ELSEWHERE = ("cax-dw", "cls-nothing2", "prp-asyp", "prp-irp", "prp-fp", "dt-not-type")
 
 #: The checks the report feeds.
 CONTRADICTION_CHECKS = ("REA-005", "REA-006")

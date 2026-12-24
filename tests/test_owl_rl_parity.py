@@ -178,6 +178,26 @@ def test_what_rea_001_to_004_report_is_not_reported_again():
     assert {r.check_id for r in rows} == {"REA-001"}
 
 
+def test_what_log_002_and_dat_001_report_is_not_reported_again():
+    """From semops-system 0.36.0 HOLOS also concludes `false` on two values of a
+    functional data property (`prp-fp`) and on an ill-typed literal
+    (`dt-not-type`), pwin/SemopsSystem#118. Those are LOG-002's and DAT-001's
+    findings, and must not become a REA-006 as well. A data property's maximum
+    cardinality broken by data values has no other check, so it is REA-006."""
+    xsd = "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n"
+    for rule, body in [
+        ("dt-not-type", 'ex:acme ex:headcount "twelve"^^xsd:integer .'),
+        ("prp-fp", "ex:founded a owl:DatatypeProperty , owl:FunctionalProperty . ex:acme ex:founded 1921 , 1923 ."),
+    ]:
+        _, report = owlrl_backend.closure_and_report(_graph(xsd + body))
+        assert rule in {c["rule"] for c in report["inconsistencies"]}, "HOLOS reports it"
+        assert len(owlrl_backend.contradiction_results(report)) == 0, rule
+    maxc = ("ex:Firm owl:equivalentClass [ a owl:Restriction ; owl:onProperty ex:founded ; owl:maxCardinality 1 ] . "
+            "ex:acme a ex:Firm ; ex:founded 1921 , 1923 .")
+    rows, _ = owlrl_backend.run_owlrl_checks(_graph(maxc), REGISTRY, DIRS)
+    assert "REA-006" in {r.check_id for r in rows}
+
+
 def test_a_blank_node_is_never_named_by_its_label():
     graph = _graph("ex:NotA owl:complementOf ex:A . [] a ex:NotA , ex:A .")
     rows, _ = owlrl_backend.run_owlrl_checks(graph, REGISTRY, DIRS)
