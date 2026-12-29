@@ -583,6 +583,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
                       help="skip per-class .dot/.svg/.png/.ttl diagram generation (on by default, local classes only)")
     doc.add_argument("--diagram-imports", action="store_true",
                       help="also generate diagrams for external/imported classes resolved via --ref (off by default)")
+    doc.add_argument("--diagrams", choices=["mermaid", "graphviz"], default="mermaid",
+                     help="how the overview diagrams are drawn: mermaid, in the reader's browser (the default), or graphviz, rendered to SVG now and laid out left to right so a large hierarchy stays legible (needs Graphviz's dot)")
     doc.add_argument("--out-dir", default="out/docgen")
 
     run = sub.add_parser("run", help="Run every applicable stage given the inputs provided, into one combined report")
@@ -597,6 +599,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
                       help="docgen: skip per-class .dot/.svg/.png/.ttl diagram generation")
     run.add_argument("--diagram-imports", action="store_true",
                       help="docgen: also generate diagrams for external/imported classes resolved via --ref")
+    run.add_argument("--doc-diagrams", choices=["mermaid", "graphviz"], default="mermaid",
+                     help="docgen: how the overview diagrams are drawn (see docgen --diagrams)")
     run.add_argument("--queries", default=None)
     run.add_argument("--query-pattern", default=tarql_visualiser.DEFAULT_QUERY_GLOBS,
                       help=f"comma-separated glob pattern(s) used to find query files under --queries, if it's a "
@@ -843,6 +847,7 @@ def cmd_docgen(args) -> int:
         args.ontology, out_dir,
         instances_path=args.instances, ref_paths=args.ref, prefix=args.prefix, template_path=args.template,
         class_diagrams=not args.no_class_diagrams, diagram_imports=args.diagram_imports,
+        diagrams=args.diagrams,
     )
     for w in stage.warnings:
         print(f"WARNING: {w}", file=sys.stderr)
@@ -1044,6 +1049,7 @@ def cmd_run(args) -> int:
                 args.ontology, out_dir / "docgen",
                 instances_path=args.instances, ref_paths=args.ref, prefix=args.doc_prefix, template_path=args.doc_template,
                 class_diagrams=not args.no_class_diagrams, diagram_imports=args.diagram_imports,
+                diagrams=args.doc_diagrams,
             )
             artifacts += [("ontology-documentation.html", docgen_stage.artifacts["html_path"])]
             warnings += docgen_stage.warnings

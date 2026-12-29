@@ -1,0 +1,90 @@
+digraph "diagram-external-alignment" {
+  graph [rankdir=RL, fontname="Consolas", fontsize=12, nodesep=0.12, ranksep=0.45, newrank=true, bgcolor="transparent", pad=0.1];
+  node [shape=box, style="rounded,filled", fillcolor="#E7EFF5", color="#1D4E78", fontcolor="#13202B", fontname="Consolas", fontsize=11, height=0.28, margin="0.08,0.03"];
+  edge [color="#4C5F70", arrowsize=0.7, fontname="Consolas", fontsize=10];
+  subgraph cluster_0 {
+    label="External"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n__b90_exactly_1_ [label="(b90 exactly 1)", tooltip="(b90 exactly 1)", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_1 {
+    label="External · (b335 some gist"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n__b335_some_gist_UnitOfMeasure_ [label="(b335 some gist:UnitOfMeasure)", tooltip="(b335 some gist:UnitOfMeasure)", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_2 {
+    label="External · (gist"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n__gist_actualStartDateTime_some_xsd_dateTime_ [label="(gist:actualStartDateTime some xsd:dateTime)", tooltip="(gist:actualStartDateTime some xsd:dateTime)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_containedText_some_xsd_string_ [label="(gist:containedText some xsd:string)", tooltip="(gist:containedText some xsd:string)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_endDateTime_exactly_1_ [label="(gist:endDateTime exactly 1)", tooltip="(gist:endDateTime exactly 1)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasBiologicalParent_only_gist_Person_ [label="(gist:hasBiologicalParent only gist:Person)", tooltip="(gist:hasBiologicalParent only gist:Person)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasMagnitude_exactly_1_ [label="(gist:hasMagnitude exactly 1)", tooltip="(gist:hasMagnitude exactly 1)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_area__ [label="(gist:hasMagnitude some (gist:hasAspect value gistd:_Aspect_area))", tooltip="(gist:hasMagnitude some (gist:hasAspect value gistd:_Aspect_area))", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_mass__ [label="(gist:hasMagnitude some (gist:hasAspect value gistd:_Aspect_mass))", tooltip="(gist:hasMagnitude some (gist:hasAspect value gistd:_Aspect_mass))", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_volume__ [label="(gist:hasMagnitude some (gist:hasAspect value gistd:_Aspect_volume))", tooltip="(gist:hasMagnitude some (gist:hasAspect value gistd:_Aspect_volume))", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasParticipant_min_2_ [label="(gist:hasParticipant min 2)", tooltip="(gist:hasParticipant min 2)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_hasPhysicalLocation_some__gist_GeoRegion_or_gist_GeoVolume__ [label="(gist:hasPhysicalLocation some (gist:GeoRegion or gist:GeoVolume))", tooltip="(gist:hasPhysicalLocation some (gist:GeoRegion or gist:GeoVolume))", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_isAllocatedBy_some__gist_IntellectualProperty_or_gist_Organization_or_gist_Person__ [label="(gist:isAllocatedBy some (gist:IntellectualProperty or gist:Organization or gist:Person))", tooltip="(gist:isAllocatedBy some (gist:IntellectualProperty or gist:Organization or gist:Person))", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_isCategorizedBy_some_gist_GeneralMediaType_ [label="(gist:isCategorizedBy some gist:GeneralMediaType)", tooltip="(gist:isCategorizedBy some gist:GeneralMediaType)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_isGovernedBy_exactly_1_ [label="(gist:isGovernedBy exactly 1)", tooltip="(gist:isGovernedBy exactly 1)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_isGovernedBy_max_0_ [label="(gist:isGovernedBy max 0)", tooltip="(gist:isGovernedBy max 0)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_isMadeUpOf_some_gist_PhysicalSubstance_ [label="(gist:isMadeUpOf some gist:PhysicalSubstance)", tooltip="(gist:isMadeUpOf some gist:PhysicalSubstance)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_isMemberOf_some_gist_Network_ [label="(gist:isMemberOf some gist:Network)", tooltip="(gist:isMemberOf some gist:Network)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_links_exactly_2_ [label="(gist:links exactly 2)", tooltip="(gist:links exactly 2)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_links_only_gist_NetworkNode_ [label="(gist:links only gist:NetworkNode)", tooltip="(gist:links only gist:NetworkNode)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_startDateTime_exactly_1_ [label="(gist:startDateTime exactly 1)", tooltip="(gist:startDateTime exactly 1)", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n__gist_uniqueText_some_xsd_string_ [label="(gist:uniqueText some xsd:string)", tooltip="(gist:uniqueText some xsd:string)", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_3 {
+    label="External · gist"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n_gist_hasAspect [label="gist:hasAspect", tooltip="has aspect — Relates a magnitude to its aspect (measurable characteristic).", fillcolor="#F6E9D8" color="#8A5A1C"];
+    n_gist_hasMagnitude [label="gist:hasMagnitude", tooltip="has magnitude — Relates a thing to a magnitude.", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_4 {
+    label="General"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n_gist_Category [label="gist:Category", tooltip="Category — A concept or label used to categorize other instances without specifying any formal semantics.", URL="#gist-Category"];
+    n_gist_ContentExpression [label="gist:ContentExpression", tooltip="Content Expression — Content reduced to text, audio, etc.", URL="#gist-ContentExpression"];
+    n_gist_CountryGeoRegion [label="gist:CountryGeoRegion", tooltip="Country Geographic Region — A geographic region governed by exactly one country government.", URL="#gist-CountryGeoRegion"];
+    n_gist_CountryGovernment [label="gist:CountryGovernment", tooltip="Country Government — A government organization which asserts both sovereignty (i.e., it is not governed by some other government organization) and governance over an entity generally recognized as a country.", URL="#gist-CountryGovernment"];
+    n_gist_GeoPoint [label="gist:GeoPoint", tooltip="Geographic Point — An individual point on or above the Earth's surface, identified by latitude, longitude and altitude. Altitude is the distance measured from sea level. If altitude is missing, the point is assumed to be at the Earth's surface. These points are described using decimal latitude/longitude.", URL="#gist-GeoPoint"];
+    n_gist_GeoRegion [label="gist:GeoRegion", tooltip="Geographic Region — A bounded region (or set of regions) on the surface of the Earth.", URL="#gist-GeoRegion"];
+    n_gist_HistoricalEvent [label="gist:HistoricalEvent", tooltip="Historical Event — An event which occurred in time, with an actual end earlier than the present moment.", URL="#gist-HistoricalEvent"];
+    n_gist_Landmark [label="gist:Landmark", tooltip="Landmark — Something permanently attached to the Earth.", URL="#gist-Landmark"];
+    n_gist_Magnitude [label="gist:Magnitude", tooltip="Magnitude — The amount of a measurable characteristic (aspect).", URL="#gist-Magnitude"];
+    n_gist_MediaType [label="gist:MediaType", tooltip="Media Type — A digitized type that computer applications can recognize.", URL="#gist-MediaType"];
+    n_gist_NetworkLink [label="gist:NetworkLink", tooltip="Network Link — An abstract representation of the connection between two or more nodes in a network.", URL="#gist-NetworkLink"];
+    n_gist_NetworkNode [label="gist:NetworkNode", tooltip="Network Node — A node in a network.", URL="#gist-NetworkNode"];
+    n_gist_Person [label="gist:Person", tooltip="Person — A human being who was or is alive.", URL="#gist-Person"];
+    n_gist_PhysicalIdentifiableItem [label="gist:PhysicalIdentifiableItem", tooltip="Physical Identifiable Item — A discrete physical object which, if subdivided, will result in parts that are distinguishable in nature from the whole and in general also from the other parts.", URL="#gist-PhysicalIdentifiableItem"];
+    n_gist_PhysicalSubstance [label="gist:PhysicalSubstance", tooltip="Physical Substance — An undifferentiated amount of physical material which, when subdivided, results in each part being indistinguishable in nature from the whole and from every other part.", URL="#gist-PhysicalSubstance"];
+    n_gist_Tag [label="gist:Tag", tooltip="Tag — A term in a folksonomy used to categorize things. Tags can be made up on the fly by users.", URL="#gist-Tag"];
+    n_gist_TemporalRelation [label="gist:TemporalRelation", tooltip="Temporal Relation — A relationship existing for a period of time.", URL="#gist-TemporalRelation"];
+    n_gist_TimeInterval [label="gist:TimeInterval", tooltip="Time Interval — A span of time with a known start time, end time, and duration. As long as two of the three are known, the third can be inferred.", URL="#gist-TimeInterval"];
+    n_gist_UnitGroup [label="gist:UnitGroup", tooltip="Unit Group — A collection of units of measure that can all be used to measure the same aspects.", URL="#gist-UnitGroup"];
+  }
+  n_gist_Category -> n__gist_isAllocatedBy_some__gist_IntellectualProperty_or_gist_Organization_or_gist_Person__ [arrowhead=empty];
+  n_gist_ContentExpression -> n__gist_isCategorizedBy_some_gist_GeneralMediaType_ [arrowhead=empty];
+  n_gist_CountryGeoRegion -> n__gist_isGovernedBy_exactly_1_ [arrowhead=empty];
+  n_gist_CountryGovernment -> n__gist_isGovernedBy_max_0_ [arrowhead=empty];
+  n_gist_CountryGovernment -> n__b90_exactly_1_ [arrowhead=empty];
+  n_gist_GeoPoint -> n_gist_hasMagnitude [arrowhead=empty, style=dashed];
+  n_gist_GeoRegion -> n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_area__ [arrowhead=empty];
+  n_gist_HistoricalEvent -> n__gist_actualStartDateTime_some_xsd_dateTime_ [arrowhead=empty];
+  n_gist_Landmark -> n__gist_hasPhysicalLocation_some__gist_GeoRegion_or_gist_GeoVolume__ [arrowhead=empty];
+  n_gist_Magnitude -> n_gist_hasAspect [arrowhead=empty, style=dashed];
+  n_gist_MediaType -> n__gist_uniqueText_some_xsd_string_ [arrowhead=empty];
+  n_gist_NetworkLink -> n__gist_links_only_gist_NetworkNode_ [arrowhead=empty];
+  n_gist_NetworkLink -> n__gist_links_exactly_2_ [arrowhead=empty];
+  n_gist_NetworkNode -> n__gist_isMemberOf_some_gist_Network_ [arrowhead=empty];
+  n_gist_Person -> n__gist_hasBiologicalParent_only_gist_Person_ [arrowhead=empty];
+  n_gist_PhysicalIdentifiableItem -> n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_mass__ [arrowhead=empty];
+  n_gist_PhysicalIdentifiableItem -> n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_volume__ [arrowhead=empty];
+  n_gist_PhysicalIdentifiableItem -> n__gist_isMadeUpOf_some_gist_PhysicalSubstance_ [arrowhead=empty];
+  n_gist_PhysicalSubstance -> n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_mass__ [arrowhead=empty];
+  n_gist_PhysicalSubstance -> n__gist_hasMagnitude_some__gist_hasAspect_value_gistd__Aspect_volume__ [arrowhead=empty];
+  n_gist_Tag -> n__gist_containedText_some_xsd_string_ [arrowhead=empty];
+  n_gist_TemporalRelation -> n__gist_startDateTime_exactly_1_ [arrowhead=empty];
+  n_gist_TemporalRelation -> n__gist_hasParticipant_min_2_ [arrowhead=empty];
+  n_gist_TimeInterval -> n__gist_endDateTime_exactly_1_ [arrowhead=empty];
+  n_gist_TimeInterval -> n__gist_startDateTime_exactly_1_ [arrowhead=empty];
+  n_gist_TimeInterval -> n__gist_hasMagnitude_exactly_1_ [arrowhead=empty];
+  n_gist_UnitGroup -> n__b335_some_gist_UnitOfMeasure_ [arrowhead=empty];
+}

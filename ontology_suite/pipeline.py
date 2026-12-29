@@ -35,6 +35,7 @@ from .checks.sparql_runner import as_dirs, run_sparql_checks
 from .dataquality import data_quality
 from .docgen import build_documentation, extract_ontology_data
 from .docgen import class_diagrams as class_diagrams_module
+from .docgen import diagrams as docgen_diagrams
 from .ontologyeval import ontology_evaluation
 from .reasoning import consistency, profile
 from .reasoning.sampling import sample_graph
@@ -440,7 +441,12 @@ def run_docgen_stage(
     template_path: str | Path = config.DEFAULT_DOCGEN_TEMPLATE,
     class_diagrams: bool = True,
     diagram_imports: bool = False,
+    diagrams: str = "mermaid",
 ) -> StageResult:
+    """`diagrams` is how the page's three overview diagrams are drawn: "mermaid", in the
+    reader's browser, or "graphviz", rendered to SVG now and laid out left to right so that a
+    large hierarchy stays legible (docgen/diagrams.py). "graphviz" needs Graphviz's `dot`; without
+    it the page falls back to Mermaid, with a warning."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     data_path = out_dir / "ontology_doc_data.json"
@@ -475,7 +481,13 @@ def run_docgen_stage(
         class_diagrams_module.patch_doc_data_with_diagrams(doc_data, generated_diagrams, out_dir)
         data_path.write_text(json.dumps(doc_data, indent=2))
 
-    build_documentation.main(["--data", str(data_path), "--template", str(template_path), "--out", str(html_path)])
+    svgs = None
+    if diagrams == "graphviz":
+        if docgen_diagrams.graphviz():
+            svgs = docgen_diagrams.overview_svgs(json.loads(data_path.read_text(encoding="utf-8")))
+        else:
+            warnings.append("diagrams: `dot` (Graphviz) not found on PATH -- drawing the overview diagrams with Mermaid")
+    build_documentation.build(str(data_path), str(template_path), str(html_path), svgs=svgs)
 
     return StageResult(
         name="docgen",

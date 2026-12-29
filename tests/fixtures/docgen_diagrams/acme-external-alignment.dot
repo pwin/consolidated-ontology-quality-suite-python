@@ -1,0 +1,20 @@
+digraph "diagram-external-alignment" {
+  graph [rankdir=RL, fontname="Consolas", fontsize=12, nodesep=0.12, ranksep=0.45, newrank=true, bgcolor="transparent", pad=0.1];
+  node [shape=box, style="rounded,filled", fillcolor="#E7EFF5", color="#1D4E78", fontcolor="#13202B", fontname="Consolas", fontsize=11, height=0.28, margin="0.08,0.03"];
+  edge [color="#4C5F70", arrowsize=0.7, fontname="Consolas", fontsize=10];
+  subgraph cluster_0 {
+    label="External · foaf"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n_foaf_Person [label="foaf:Person", tooltip="foaf:Person", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_1 {
+    label="External · org"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n_org_OrganizationalUnit [label="org:OrganizationalUnit", tooltip="org:OrganizationalUnit", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_2 {
+    label="General"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n_acme_Department [label="acme:Department", tooltip="Department — A named organizational unit within Acme Robotics, e.g. Engineering.", URL="#acme-Department"];
+    n_acme_Employee [label="acme:Employee", tooltip="Employee — A person employed by Acme Robotics.", URL="#acme-Employee"];
+  }
+  n_acme_Department -> n_org_OrganizationalUnit [arrowhead=empty];
+  n_acme_Employee -> n_foaf_Person [arrowhead=empty];
+}

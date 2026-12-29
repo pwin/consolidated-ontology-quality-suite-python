@@ -1,0 +1,10 @@
+digraph "diagram-local-hierarchy" {
+  graph [rankdir=RL, fontname="Consolas", fontsize=12, nodesep=0.12, ranksep=0.45, newrank=true, bgcolor="transparent", pad=0.1];
+  node [shape=box, style="rounded,filled", fillcolor="#E7EFF5", color="#1D4E78", fontcolor="#13202B", fontname="Consolas", fontsize=11, height=0.28, margin="0.08,0.03"];
+  edge [color="#4C5F70", arrowsize=0.7, fontname="Consolas", fontsize=10];
+  n_acme_Contractor [label="acme:Contractor", tooltip="Contractor — A person under a fixed-term contract rather than permanent employment.", URL="#acme-Contractor"];
+  n_acme_Employee [label="acme:Employee", tooltip="Employee — A person employed by Acme Robotics.", URL="#acme-Employee"];
+  n_acme_Engineer [label="acme:Engineer", tooltip="Engineer — An employee whose primary role is engineering. Renamed to acme:SoftwareEngineer in v2.0.0.", URL="#acme-Engineer"];
+  n_acme_Engineer -> n_acme_Employee [arrowhead=empty];
+  n_acme_Contractor -> n_acme_Employee [arrowhead=empty];
+}

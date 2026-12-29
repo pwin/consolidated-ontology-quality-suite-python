@@ -1,0 +1,51 @@
+digraph "diagram-properties" {
+  graph [rankdir=LR, fontname="Consolas", fontsize=12, nodesep=0.12, ranksep=0.45, newrank=true, bgcolor="transparent", pad=0.1];
+  node [shape=box, style="rounded,filled", fillcolor="#E7EFF5", color="#1D4E78", fontcolor="#13202B", fontname="Consolas", fontsize=11, height=0.28, margin="0.08,0.03"];
+  edge [color="#4C5F70", arrowsize=0.7, fontname="Consolas", fontsize=10];
+  subgraph cluster_0 {
+    label="External · (gist"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n__gist_IntellectualProperty_or_gist_Organization_or_gist_Person_ [label="(gist:IntellectualProperty or gist:Organization or gist:Person)", tooltip="(gist:IntellectualProperty or gist:Organization or gist:Person)", fillcolor="#F6E9D8" color="#8A5A1C"];
+  }
+  subgraph cluster_1 {
+    label="General"; style="rounded,dashed"; color="#9AA9B6"; fontcolor="#4C5F70";
+    n_gist_Aspect [label="gist:Aspect", tooltip="Aspect — A measurable characteristic.", URL="#gist-Aspect"];
+    n_gist_Assignment [label="gist:Assignment", tooltip="Assignment — A temporal relationship between an assignee, the thing assigned, and the resource that made the assignment.", URL="#gist-Assignment"];
+    n_gist_Behavior [label="gist:Behavior", tooltip="Behavior — A category indicating the nature of an activity.", URL="#gist-Behavior"];
+    n_gist_Category [label="gist:Category", tooltip="Category — A concept or label used to categorize other instances without specifying any formal semantics.", URL="#gist-Category"];
+    n_gist_Equipment [label="gist:Equipment", tooltip="Equipment — Human-made, tangible property other than land or buildings used to perform a task or activity.", URL="#gist-Equipment"];
+    n_gist_GeoLocation [label="gist:GeoLocation", tooltip="Geographic Location — A physical location, with the earth as a frame of reference.", URL="#gist-GeoLocation"];
+    n_gist_ID [label="gist:ID", tooltip="ID — Content that is used to uniquely identify something or someone.", URL="#gist-ID"];
+    n_gist_IntellectualProperty [label="gist:IntellectualProperty", tooltip="Intellectual Property — An intangible work, invention, or concept, independent of its being expressed in text, audio, video, image, or live performance. IP can also be tacit knowledge, know-how, or skill.", URL="#gist-IntellectualProperty"];
+    n_gist_Intention [label="gist:Intention", tooltip="Intention — A goal, desire, or aspiration.", URL="#gist-Intention"];
+    n_gist_Language [label="gist:Language", tooltip="Language — A recognized, organized set of symbols and grammar.", URL="#gist-Language"];
+    n_gist_LivingThing [label="gist:LivingThing", tooltip="Living Thing — Something that is currently, or at some point in time was, alive.", URL="#gist-LivingThing"];
+    n_gist_Magnitude [label="gist:Magnitude", tooltip="Magnitude — The amount of a measurable characteristic (aspect).", URL="#gist-Magnitude"];
+    n_gist_NetworkLink [label="gist:NetworkLink", tooltip="Network Link — An abstract representation of the connection between two or more nodes in a network.", URL="#gist-NetworkLink"];
+    n_gist_NetworkNode [label="gist:NetworkNode", tooltip="Network Node — A node in a network.", URL="#gist-NetworkNode"];
+    n_gist_OrderedCollection [label="gist:OrderedCollection", tooltip="Ordered Collection — A collection whose members are ordered in some way.", URL="#gist-OrderedCollection"];
+    n_gist_OrderedMember [label="gist:OrderedMember", tooltip="Ordered Member — A member of an ordered collection serving as a proxy for a real world item, which can appear in different orders in different collections. The ordered member appears in exactly one ordered collection.", URL="#gist-OrderedMember"];
+    n_gist_Organization [label="gist:Organization", tooltip="Organization — A structured entity formed to achieve specific goals, typically involving members with defined roles.", URL="#gist-Organization"];
+    n_gist_Person [label="gist:Person", tooltip="Person — A human being who was or is alive.", URL="#gist-Person"];
+    n_gist_Text [label="gist:Text", tooltip="Text — Content expressed as a written sequence of characters.", URL="#gist-Text"];
+    n_gist_UnitGroup [label="gist:UnitGroup", tooltip="Unit Group — A collection of units of measure that can all be used to measure the same aspects.", URL="#gist-UnitGroup"];
+    n_gist_UnitOfMeasure [label="gist:UnitOfMeasure", tooltip="Unit of Measure — A standard amount used to measure or specify things.", URL="#gist-UnitOfMeasure"];
+  }
+  n_gist_Magnitude -> n_gist_Magnitude [label="gist:hasAccuracy", style=dashed];
+  n_gist_LivingThing -> n_gist_LivingThing [label="gist:hasBiologicalParent"];
+  n_gist_Aspect -> n_gist_UnitGroup [label="gist:hasUnitGroup"];
+  n_gist_Magnitude -> n_gist_UnitOfMeasure [label="gist:hasUnitOfMeasure"];
+  n_gist_Category -> n__gist_IntellectualProperty_or_gist_Organization_or_gist_Person_ [label="gist:isAllocatedBy", style=dashed];
+  n_gist_ID -> n__gist_IntellectualProperty_or_gist_Organization_or_gist_Person_ [label="gist:isAllocatedBy", style=dashed];
+  n_gist_Assignment -> n_gist_Equipment [label="gist:isAssignmentOf", style=dashed];
+  n_gist_Assignment -> n_gist_IntellectualProperty [label="gist:isAssignmentOf", style=dashed];
+  n_gist_Assignment -> n_gist_Organization [label="gist:isAssignmentOf", style=dashed];
+  n_gist_Assignment -> n_gist_Person [label="gist:isAssignmentOf", style=dashed];
+  n_gist_Text -> n_gist_Language [label="gist:isExpressedIn", style=dashed];
+  n_gist_OrderedMember -> n_gist_OrderedCollection [label="gist:isFirstMemberOf"];
+  n_gist_GeoLocation -> n_gist_GeoLocation [label="gist:isGeoContainedIn"];
+  n_gist_NetworkLink -> n_gist_NetworkNode [label="gist:links", style=dashed];
+  n_gist_NetworkLink -> n_gist_NetworkNode [label="gist:linksFrom", style=dashed];
+  n_gist_NetworkLink -> n_gist_NetworkNode [label="gist:linksTo", style=dashed];
+  n_gist_Intention -> n_gist_Behavior [label="gist:prevents"];
+  n_gist_Intention -> n_gist_Behavior [label="gist:prohibits"];
+}

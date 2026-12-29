@@ -1,0 +1,8 @@
+digraph "diagram-properties" {
+  graph [rankdir=LR, fontname="Consolas", fontsize=12, nodesep=0.12, ranksep=0.45, newrank=true, bgcolor="transparent", pad=0.1];
+  node [shape=box, style="rounded,filled", fillcolor="#E7EFF5", color="#1D4E78", fontcolor="#13202B", fontname="Consolas", fontsize=11, height=0.28, margin="0.08,0.03"];
+  edge [color="#4C5F70", arrowsize=0.7, fontname="Consolas", fontsize=10];
+  n_veho_Market [label="veho:Market", tooltip="Market — A geographic region in which a vehicle model is offered for sale, homologated, or regulated.", URL="#veho-Market"];
+  n_veho_ProductionAllocation [label="veho:ProductionAllocation", tooltip="Production Allocation — An assignment of a vehicle model to an assembly plant for production, together with the market(s) that plant's output will supply.", URL="#veho-ProductionAllocation"];
+  n_veho_ProductionAllocation -> n_veho_Market [label="veho:hasMarket"];
+}
