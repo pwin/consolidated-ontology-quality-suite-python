@@ -509,7 +509,7 @@ wheels = [
 
 [[package]]
 name = "ontology-quality-suite"
-version = "0.32.3"
+version = "0.33.0"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
@@ -540,7 +540,7 @@ requires-dist = [
     { name = "owlready2", marker = "extra == 'reasoner'", specifier = ">=0.47" },
     { name = "pandas", specifier = ">=2.0.0" },
     { name = "rdflib", specifier = ">=7.6.0" },
-    { name = "semops-system", specifier = ">=0.36.0,<0.37" },
+    { name = "semops-system", specifier = ">=0.37.1,<0.38" },
     { name = "tabulate", specifier = ">=0.9.0" },
 ]
 provides-extras = ["reasoner", "native-shacl"]
@@ -859,14 +859,14 @@ html = [
 
 [[package]]
 name = "semops-system"
-version = "0.36.0"
+version = "0.37.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c5/b8/ffe5d62db86dce6afab89047956dc0bff86c91be43eece120553833acb36/semops_system-0.36.0.tar.gz", hash = "sha256:991349b3106b3f221c8c8b1139c2c3423776433817f862765e695321d2868869", size = 2005542, upload-time = "2026-12-24T12:01:34.39Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b7/ed/6776c30d280609de11e8c5a332bedc968187084236d72a8cdc2e00fc3248/semops_system-0.37.2.tar.gz", hash = "sha256:a73cb37e865e4d3350c175ae45760afceb737496e98d586230a8a0bb6c7c1527", size = 2015967, upload-time = "2026-12-29T22:29:54.165Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/de/4f7a32728a7d6308b7ab63b56fb38e478c62d7d4e99fd4fa4f46a012d4a7/semops_system-0.36.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:034174c64503c7295c3fdcdc790e531ed7f17b573565e24682b50a6cb13768bf", size = 22512389, upload-time = "2026-12-24T12:01:23.151Z" },
-    { url = "https://files.pythonhosted.org/packages/69/e5/55137bb29c1c2e03756dc6e71680ea702f8f1e3c0f04df3adbc56fef5740/semops_system-0.36.0-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:b755e970fa35f634bbb3383680fc1f93f6aa5cb35104d83ed79ccfa5e898a152", size = 24358043, upload-time = "2026-12-24T12:01:26.001Z" },
-    { url = "https://files.pythonhosted.org/packages/ae/25/1921c13b61062e0a564a3583e1e26c3ad07a625cb04e654b79e34e1e4145/semops_system-0.36.0-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:4f89c8c8315736b459fe93a13d4805814e4561d996f9c42809a74dad9d658971", size = 25529357, upload-time = "2026-12-24T12:01:29.005Z" },
-    { url = "https://files.pythonhosted.org/packages/b9/48/16e97c5d847e36311995b44ff36769b983e13f5d3c5240ffaa48e0de9e7e/semops_system-0.36.0-cp39-abi3-win_amd64.whl", hash = "sha256:1a55d5e3417c028fd9adcc42ef5e67961329d000bb534f8770e854d7daba0318", size = 24210530, upload-time = "2026-12-24T12:01:31.789Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/fa/4c6b5f79ec093884fac1de636622d52d7c4e913e4557b957c59190da4724/semops_system-0.37.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:60124dc3f1809e6dab512e215af83e5c41e4892eba1109d88159adc9a9327d4e", size = 22556665, upload-time = "2026-12-29T22:29:44.674Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/23/182accf49462308ec3221792915145e104c3a59df6d309d364ab4b2aba71/semops_system-0.37.2-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:550ef26f6d9e036eaf5ac67927b03bfa7be449484e07fe28b2350bf01eb22b3f", size = 24335026, upload-time = "2026-12-29T22:29:47.311Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/db/8f05e35b1d174dd9b38915259f921a3e55e0dfbfc3b8f4f970695912a8bc/semops_system-0.37.2-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:127f14d1d7f418a66217b877b5412afea8a17524409f8b3a80aa25761a3e8247", size = 25396252, upload-time = "2026-12-29T22:29:49.456Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/d3/a90c26a5b883effc6c7af1f2e1ddd3ee35692a882538b61dc0707894e5f8/semops_system-0.37.2-cp39-abi3-win_amd64.whl", hash = "sha256:04faa7609cbc6e90c2b3a560d0b037d9b63c9b96e2661b4a7c638d45b01d1c9f", size = 24259403, upload-time = "2026-12-29T22:29:52.032Z" },
 ]
 
 [[package]]
