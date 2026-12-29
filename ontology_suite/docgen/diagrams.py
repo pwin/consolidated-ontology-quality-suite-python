@@ -252,24 +252,28 @@ def svg_size(svg: str) -> tuple[float, float]:
     return (float(m.group(3)), float(m.group(4))) if m else (0.0, 0.0)
 
 
-def overview_svgs(doc: dict, exe: str | None = None) -> dict[str, str]:
-    """The page's three overview diagrams as inline SVG, keyed by the element id each replaces:
-    the local hierarchy and the alignment with external terms, laid out left to right from
-    the most general class, and the object properties, domain to range. A diagram with no
-    edges is left out, and the page says so in words as before."""
-    exe = exe or graphviz()
+def overview_dots(doc: dict) -> dict[str, str]:
+    """The page's three overview diagrams as DOT, keyed by the element id each replaces: the
+    local hierarchy and the alignment with external terms, laid out left to right from the
+    most general class, and the object properties, domain to range. A diagram with no edges
+    is left out, and the page says so in words as before."""
     sets = {
         "diagram-local-hierarchy": (hierarchy_edges(doc, local=True), "RL", False),
         "diagram-external-alignment": (hierarchy_edges(doc, local=False), "RL", False),
         "diagram-properties": (property_edges(doc), "LR", True),
     }
+    return {key: to_dot(edges, doc, key, rankdir=rankdir, edge_labels=labels)
+            for key, (edges, rankdir, labels) in sets.items() if edges}
+
+
+def overview_svgs(doc: dict, exe: str | None = None) -> dict[str, str]:
+    """`overview_dots`, rendered to inline SVG by Graphviz."""
+    exe = exe or graphviz()
     out = {}
-    for key, (edges, rankdir, labels) in sets.items():
-        if edges:
-            svg = render_svg(to_dot(edges, doc, key, rankdir=rankdir, edge_labels=labels), exe)
-            # The page sizes the drawing; Graphviz's width and height in points would fix it.
-            svg = re.sub(r'<svg width="[^"]*" height="[^"]*"', "<svg", svg, count=1)
-            out[key] = svg
+    for key, dot in overview_dots(doc).items():
+        svg = render_svg(dot, exe)
+        # The page sizes the drawing; Graphviz's width and height in points would fix it.
+        out[key] = re.sub(r'<svg width="[^"]*" height="[^"]*"', "<svg", svg, count=1)
     return out
 
 

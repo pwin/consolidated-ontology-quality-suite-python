@@ -1,0 +1,8 @@
+digraph "diagram-properties" {
+  graph [rankdir=LR, fontname="Consolas", fontsize=12, nodesep=0.12, ranksep=0.45, newrank=true, bgcolor="transparent", pad=0.1];
+  node [shape=box, style="rounded,filled", fillcolor="#E7EFF5", color="#1D4E78", fontcolor="#13202B", fontname="Consolas", fontsize=11, height=0.28, margin="0.08,0.03"];
+  edge [color="#4C5F70", arrowsize=0.7, fontname="Consolas", fontsize=10];
+  n_acme_Department [label="acme:Department", tooltip="Department — A named organizational unit within Acme Robotics, e.g. Engineering.", URL="#acme-Department"];
+  n_acme_Employee [label="acme:Employee", tooltip="Employee — A person employed by Acme Robotics.", URL="#acme-Employee"];
+  n_acme_Employee -> n_acme_Department [label="acme:worksIn"];
+}
