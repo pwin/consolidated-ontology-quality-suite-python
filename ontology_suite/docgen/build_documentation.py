@@ -29,7 +29,20 @@ from pathlib import Path
 PLACEHOLDER = "__ONTOLOGY_DATA_JSON__"
 
 
-def build(data_path, template_path, out_path):
+def inline_diagrams(html, svgs):
+    """Put pre-rendered SVG diagrams (from diagrams.overview_svgs) in place of the Mermaid
+    elements they replace. The page draws with Mermaid only what is left."""
+    for key, svg in svgs.items():
+        mermaid_div = f'<div class="mermaid" id="{key}"></div>'
+        viewport = f'<div class="diagram-viewport" data-diagram-viewport="{key}">'
+        if mermaid_div not in html or viewport not in html:
+            raise ValueError(f"the template has no diagram element {key!r}")
+        html = html.replace(mermaid_div, f'<div class="diagram-svg" id="{key}">{svg}</div>')
+        html = html.replace(viewport, f'<div class="diagram-viewport is-svg" data-diagram-viewport="{key}">')
+    return html
+
+
+def build(data_path, template_path, out_path, svgs=None):
     data_json = Path(data_path).read_text()
 
     # Fail fast and clearly if the extracted JSON isn't valid, rather
@@ -52,6 +65,9 @@ def build(data_path, template_path, out_path):
               f"Has the template been edited to remove it?", file=sys.stderr)
         sys.exit(1)
 
+    if svgs:
+        # Before the data goes in, so nothing in the data can be mistaken for an element.
+        html = inline_diagrams(html, svgs)
     html = html.replace(PLACEHOLDER, data_json)
 
     Path(out_path).write_text(html)

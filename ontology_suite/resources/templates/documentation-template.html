@@ -123,6 +123,20 @@
     transform-origin:0 0; display:inline-block; position:absolute; left:0; top:0;
     will-change:transform;
   }
+  /* A diagram rendered to SVG when the page was built (docgen --diagrams graphviz). It is shown
+     at the page's width, or its natural size if smaller, and the frame scrolls rather than
+     squeezing the whole drawing into a fixed height. Zooming changes the drawing's width, so
+     the browser redraws its text as vectors at the new size: no transform, nothing cached as a
+     bitmap, no blur. */
+  .diagram-viewport.is-svg{
+    height:auto; max-height:85vh; overflow:auto; cursor:default; resize:vertical;
+  }
+  .diagram-viewport.is-svg.can-pan{ cursor:grab; }
+  .diagram-viewport.is-svg.is-panning{ cursor:grabbing; }
+  .diagram-viewport .diagram-svg{ padding:10px; width:max-content; }
+  .diagram-viewport .diagram-svg svg{ display:block; height:auto; max-width:none; }
+  .diagram-viewport .diagram-svg a:hover polygon,
+  .diagram-viewport .diagram-svg a:hover path{ stroke-width:2; }
   .diagram-caption{
     font-family:var(--mono); font-size:11.5px; color:var(--ink-faint); margin-top:10px;
     border-top:1px dashed var(--line); padding-top:8px;
@@ -645,7 +659,11 @@ async function renderDocumentation(){
   filterInput.addEventListener('input', applyFilter);
 
   /* ============ Mermaid diagrams, generated from the same JSON via Handlebars ============ */
-  mermaid.initialize({
+  // A diagram the generator rendered already (an element with class diagram-svg) is not drawn
+  // again, nor cut to MAX_DIAGRAM_EDGES: its layout keeps a large graph legible.
+  const PRERENDERED = new Set(Array.from(document.querySelectorAll('.diagram-svg'), e => e.id));
+  const NEEDS_MERMAID = !!document.querySelector('.mermaid');
+  if (NEEDS_MERMAID) mermaid.initialize({
     startOnLoad:false, theme:'base',
     // htmlLabels:false is *intended* to make Mermaid render node labels
     // as native SVG <text> instead of HTML wrapped in <foreignObject>
@@ -670,6 +688,7 @@ async function renderDocumentation(){
   });
 
   const MAX_DIAGRAM_EDGES = 70;
+  const maxFor = id => PRERENDERED.has(id) ? Infinity : MAX_DIAGRAM_EDGES;
   const nodeId = id => id.replace(/[^A-Za-z0-9]/g, '_');
   // Like nodeId, but collapses runs of non-alphanumerics into a single
   // underscore and trims them from the ends, so e.g. "ADAS and its
@@ -773,14 +792,14 @@ async function renderDocumentation(){
   });
   document.getElementById('local-diagram-note').textContent =
     localEdges.length
-      ? (localEdges.length > MAX_DIAGRAM_EDGES
+      ? (localEdges.length > maxFor('diagram-local-hierarchy')
           ? `Showing the first ${MAX_DIAGRAM_EDGES} of ${localEdges.length} local subclass/equivalentClass relationships, grouped by section (truncated for readability - see §4 for the complete list).`
           : `All ${localEdges.length} local subclass/equivalentClass relationships, grouped by section.`)
       : 'No local class-to-class subClassOf relationships were found (classes may all derive directly from external terms - see §2.2).';
   {
-    const shown = localEdges.slice(0, MAX_DIAGRAM_EDGES);
+    const shown = localEdges.slice(0, maxFor('diagram-local-hierarchy'));
     const nodesUsed = new Set(shown.flatMap(e => [e.parentCurie, e.childCurie]));
-    document.getElementById('diagram-local-hierarchy').textContent =
+    if (!PRERENDERED.has('diagram-local-hierarchy')) document.getElementById('diagram-local-hierarchy').textContent =
       shown.length ? classDiagramTpl({clusters: buildClusters(nodesUsed), edges: shown}) : 'classDiagram\n  note "no local hierarchy edges found"';
   }
 
@@ -795,14 +814,14 @@ async function renderDocumentation(){
   });
   document.getElementById('external-diagram-note').textContent =
     externalEdges.length
-      ? (externalEdges.length > MAX_DIAGRAM_EDGES
+      ? (externalEdges.length > maxFor('diagram-external-alignment')
           ? `Showing the first ${MAX_DIAGRAM_EDGES} of ${externalEdges.length} local-to-external relationships, grouped by section/vocabulary.`
           : `All ${externalEdges.length} local-to-external class relationships, grouped by section/vocabulary.`)
       : 'No local class was found to subclass or equivalent-class an external term.';
   {
-    const shown = externalEdges.slice(0, MAX_DIAGRAM_EDGES);
+    const shown = externalEdges.slice(0, maxFor('diagram-external-alignment'));
     const nodesUsed = new Set(shown.flatMap(e => [e.parentCurie, e.childCurie]));
-    document.getElementById('diagram-external-alignment').textContent =
+    if (!PRERENDERED.has('diagram-external-alignment')) document.getElementById('diagram-external-alignment').textContent =
       shown.length ? classDiagramTpl({clusters: buildClusters(nodesUsed), edges: shown}) : 'classDiagram\n  note "no external alignment edges found"';
   }
 
@@ -837,13 +856,13 @@ async function renderDocumentation(){
         (hintEdgeCount ? ` (${hintEdgeCount} shown dashed: resolved via gist:domainIncludes/rangeIncludes, a non-logical annotation hint, not both real rdfs:domain/range).` : '.')
       : 'No object property in this ontology declares an rdfs:domain/range or gist:domainIncludes/rangeIncludes pair, so no property graph could be generated.';
   {
-    const shown = propEdges.slice(0, MAX_DIAGRAM_EDGES);
+    const shown = propEdges.slice(0, maxFor('diagram-properties'));
     const nodesUsed = new Set(shown.flatMap(e => [e.fromCurie, e.toCurie]));
-    document.getElementById('diagram-properties').textContent =
+    if (!PRERENDERED.has('diagram-properties')) document.getElementById('diagram-properties').textContent =
       shown.length ? graphTpl({clusters: buildClusters(nodesUsed), edges: shown}) : 'graph LR\n  A["no domain/range object properties found"]';
   }
 
-  await mermaid.run({querySelector:'.mermaid'});
+  if (NEEDS_MERMAID) await mermaid.run({querySelector:'.mermaid'});
   initAllDiagramZoom();
 }
 
@@ -1012,7 +1031,64 @@ function initDiagramZoom(viewport){
 }
 
 function initAllDiagramZoom(){
-  document.querySelectorAll('[data-diagram-viewport]').forEach(initDiagramZoom);
+  document.querySelectorAll('[data-diagram-viewport]').forEach(
+    v => v.classList.contains('is-svg') ? initSvgDiagram(v) : initDiagramZoom(v));
+}
+
+/* A pre-rendered SVG diagram: 100% is the page's width, or the drawing's natural size if that
+   is smaller. +/- change the drawing's width and the browser lays its text out again at the
+   new size; the frame scrolls, and dragging pans it. "Fit" shows the whole drawing in the
+   frame, for an overview; "Reset" goes back to the page's width. Each class links to its
+   card. */
+function initSvgDiagram(viewport){
+  const svg = viewport.querySelector('.diagram-svg svg');
+  const toolbar = document.querySelector(`[data-diagram-toolbar="${viewport.dataset.diagramViewport}"]`);
+  if (!svg || !toolbar) return;
+  const vb = svg.viewBox.baseVal;
+  const natural = vb.width * 4 / 3;               // Graphviz's points, as CSS pixels
+  const label = toolbar.querySelector('[data-zoom-label]');
+  const hint = toolbar.querySelector('.diagram-hint');
+  if (hint) hint.textContent = 'click a class to open its card · drag to pan · drag corner to resize';
+  let width = 0;
+  const pageWidth = () => Math.min(natural, viewport.clientWidth - 24);
+  function apply(w){
+    width = Math.max(80, Math.min(w, natural * 8));
+    svg.style.width = width + 'px';
+    if (label) label.textContent = Math.round(100 * width / natural) + '%';
+    viewport.classList.toggle('can-pan', viewport.scrollWidth > viewport.clientWidth || viewport.scrollHeight > viewport.clientHeight);
+  }
+  function zoom(factor){
+    const cx = (viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth;
+    const cy = (viewport.scrollTop + viewport.clientHeight / 2) / viewport.scrollHeight;
+    apply(width * factor);
+    viewport.scrollLeft = cx * viewport.scrollWidth - viewport.clientWidth / 2;
+    viewport.scrollTop = cy * viewport.scrollHeight - viewport.clientHeight / 2;
+  }
+  function fit(){
+    const h = vb.height / vb.width;                // height per unit of width
+    const maxH = Math.min(window.innerHeight * 0.85, viewport.clientHeight || window.innerHeight * 0.85) - 24;
+    apply(Math.min(pageWidth(), maxH / h));
+  }
+  toolbar.querySelector('[data-zoom-in]').addEventListener('click', () => zoom(1.25));
+  toolbar.querySelector('[data-zoom-out]').addEventListener('click', () => zoom(0.8));
+  toolbar.querySelector('[data-zoom-reset]').addEventListener('click', () => apply(pageWidth()));
+  toolbar.querySelector('[data-zoom-fit]').addEventListener('click', fit);
+  let drag = null;
+  viewport.addEventListener('pointerdown', e => {
+    if (e.target.closest('a') || !viewport.classList.contains('can-pan')) return;
+    drag = {x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop};
+    viewport.classList.add('is-panning');
+    viewport.setPointerCapture(e.pointerId);
+  });
+  viewport.addEventListener('pointermove', e => {
+    if (!drag) return;
+    viewport.scrollLeft = drag.left - (e.clientX - drag.x);
+    viewport.scrollTop = drag.top - (e.clientY - drag.y);
+  });
+  const stop = () => { drag = null; viewport.classList.remove('is-panning'); };
+  viewport.addEventListener('pointerup', stop);
+  viewport.addEventListener('pointercancel', stop);
+  apply(pageWidth());
 }
 
 /* ============ Resilient library loading ============
@@ -1064,10 +1140,12 @@ async function boot(){
       'https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.7.8/handlebars.min.js',
       'https://cdn.jsdelivr.net/npm/handlebars@4.7.8/dist/handlebars.min.js'
     ], 'Handlebars.js');
-    await loadWithFallback([
-      'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js',
-      'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js'
-    ], 'Mermaid.js');
+    if (document.querySelector('.mermaid')) {
+      await loadWithFallback([
+        'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js',
+        'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js'
+      ], 'Mermaid.js');
+    }
   } catch (e) {
     showLoadError(e.message);
     return;
