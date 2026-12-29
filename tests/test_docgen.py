@@ -44,3 +44,70 @@ def test_extraction_matches_docgen3s_own_gist_benchmark(tmp_path):
     assert len(data["classes"]) == 96
     assert len(data["objectProperties"]) == 66
     assert len(data["datatypeProperties"]) == 50
+
+
+# ---------------------------------------------------------------------------
+# #3: the page listed the vocabulary in a different order on every run
+# ---------------------------------------------------------------------------
+# rdflib kept triples in a hash-seeded set, so each process handed the
+# extractor a different order. The adapter now reads the document through
+# SemOps System's HOLOS, which gives the quads in the order they are written.
+SECTIONED = """@prefix acme: <https://acme.example.org/ns/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+acme: a owl:Ontology .
+
+# Section: People
+acme:Employee   a owl:Class ; rdfs:label "Employee" .
+acme:Contractor a owl:Class ; rdfs:label "Contractor" .
+
+# Section: Payroll
+acme:Payslip    a owl:Class ; rdfs:label "Payslip" .
+acme:TaxCode    a owl:Class ; rdfs:label "Tax code" .
+
+# Section: Zebra
+acme:ZebraThing a owl:Class ; rdfs:label "Zebra thing" .
+"""
+
+
+def test_the_page_lists_the_vocabulary_in_document_order_whatever_the_hash_seed(tmp_path):
+    """Run in separate processes under different hash seeds, which is what
+    reshuffled the page: one order on every run, the author's."""
+    import os
+    import subprocess
+    import sys
+
+    ontology = tmp_path / "sections.ttl"
+    ontology.write_text(SECTIONED, encoding="utf-8")
+    outputs = []
+    for seed in ("0", "1", "2", "3", "4"):
+        out = tmp_path / f"seed{seed}.json"
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        subprocess.run(
+            [sys.executable, "-m", "ontology_suite.docgen.extract_ontology_data",
+             "--ontology", str(ontology), "--out", str(out)],
+            check=True, env=env, cwd=config.REPO_ROOT,
+        )
+        outputs.append(out.read_bytes())
+    assert len(set(outputs)) == 1, "the extraction differed between hash seeds"
+    data = json.loads(outputs[0])
+    assert data["sections"] == ["People", "Payroll", "Zebra"]
+    assert [c["label"] for c in data["classes"]] == ["Employee", "Contractor", "Payslip", "Tax code", "Zebra thing"]
+
+
+def test_the_parser_keeps_the_written_order_folds_lists_and_plain_literals():
+    from ontology_suite.docgen.turtle_parser import IRI, Collection, Literal, parse_turtle
+
+    triples, prefixes = parse_turtle(
+        "@prefix ex: <https://example.org/> .\n"
+        "@prefix b: <https://b.example/> .\n"
+        "ex:z ex:p ( ex:one ex:two ) .\n"
+        'ex:a ex:label "a" , "b"@en , "1"^^<http://www.w3.org/2001/XMLSchema#integer> .\n'
+    )
+    assert list(prefixes) == ["ex", "b"]
+    assert [str(s) for s, _, _ in triples] == ["https://example.org/z"] + ["https://example.org/a"] * 3
+    assert triples[0][2] == Collection([IRI("https://example.org/one"), IRI("https://example.org/two")])
+    assert triples[1][2] == Literal("a")
+    assert triples[2][2] == Literal("b", lang="en")
+    assert triples[3][2] == Literal("1", datatype=IRI("http://www.w3.org/2001/XMLSchema#integer"))
