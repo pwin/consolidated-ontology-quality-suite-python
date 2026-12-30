@@ -1,6 +1,6 @@
 [project]
 name = "ontology-quality-suite"
-version = "0.33.0"
+version = "0.33.1"
 description = "Ontology Quality Suite -- assess OWL2 DL/RL/QL ontologies, TARQL/oxi-gen CONSTRUCT-query sketches, and the RDF data graphs they triplify -- structural, logical, documentation, efficiency, style, data quality, OWL2 profile membership, and reasoner-based consistency -- plus ontology-version and TARQL/ontology consistency checking with suggested repair diffs, locally or against a live Fuseki triplestore."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
@@ -75,7 +75,7 @@ dependencies = [
     # 0.37.0 adds holos.parse_text, a document's quads in the order it writes
     # them, which docgen reads through (pwin/SemopsSystem#151, issue #3); 0.37.1
     # answers an aggregate under FROM from the graph FROM names (pwin/SemopsSystem#153).
-    "semops-system>=0.37.1,<0.38",
+    "semops-system>=0.38.0,<0.39",
     "pandas>=2.0.0",
     "matplotlib>=3.7.0",
     "tabulate>=0.9.0",
