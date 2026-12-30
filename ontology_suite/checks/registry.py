@@ -71,9 +71,12 @@ class Check:
 
 
 class Registry:
-    def __init__(self, checks: Dict[str, Check], namespace: str):
+    def __init__(self, checks: Dict[str, Check], namespace: str, path: Optional[Path] = None):
         self.checks = checks
         self.namespace = namespace
+        # The registry.json it was read from, so a project's own registry can be
+        # handed to SemOps System's checks as it is; None for one built in memory.
+        self.path = path
 
     @classmethod
     def load(cls, path: str | Path) -> "Registry":
@@ -81,7 +84,7 @@ class Registry:
         checks = {}
         for entry in data["checks"]:
             checks[entry["id"]] = Check(**entry)
-        return cls(checks=checks, namespace=data["namespace"])
+        return cls(checks=checks, namespace=data["namespace"], path=Path(path))
 
     def get(self, check_id: str) -> Optional[Check]:
         return self.checks.get(check_id)

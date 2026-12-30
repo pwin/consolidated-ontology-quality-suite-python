@@ -289,12 +289,23 @@ commit of the SemOps System workspace at one version:
 
 | Job | Engine | Where |
 |---|---|---|
-| The portable `.rq` checks (SPARQL) | **HOLOS** (`semops_system.holos`) | `checks/holos_sparql.py` |
-| The SHACL shapes | **SHACL engine** (`semops_system.shacl`) | `checks/shacl_native_runner.py` |
+| The registry's checks: the portable `.rq` checks, the SHACL shapes and the literal-typing check, run and merged | **SemOps System's checks** (`semops_system.check_text`, HOLOS and the SHACL engine), since suite 0.34.0 | `pipeline.run_registry_suite_on_graph` |
+| What rdflib rewrote as it parsed (`"yes"^^xsd:boolean`), which the N-Triples SemOps reads no longer carry | the suite's own literal-typing pass | `checks/literal_typing.py` |
 | "Which check ids does this shapes directory declare?" | **HOLOS** | `checks/shapes.py` |
 | "Which file declares each check's shape?" | **HOLOS** | `checks/shapes.py` |
 | "Will the engine compile this shapes directory?" | **SHACL engine** | `checks/shapes.py` |
 | The OWL 2 RL closure the reasoning checks rerun over | **HOLOS** (`Store.entail(profile="owl-rl")`, since 0.32.0) | `reasoning/backends/owlrl_backend.py` |
+
+Up to suite 0.33 the suite ran the two arms itself, HOLOS over the portable
+queries (`checks/holos_sparql.py`) and the SHACL engine over the shapes
+(`checks/shacl_native_runner.py`), and merged their results
+(`checks/merge.build_unified_results`). From 0.34.0 one `so.check_text` call
+does all three, choosing the registry's checks this stage owns (the reasoning
+and profile checks stay in the ontology stage; pwin/SemopsSystem#177) and
+taking a project's own `--registry`, `--shapes` and `--sparql-dir`. On every
+fixture in `examples/` and under every `--engine` it gives the rows the suite's
+own runner gave, field for field. Those modules remain for the stages that
+still use them and for the parity tests.
 
 They used to arrive as two wheels, `holosdb` and `shacl`, each from its own
 repository and release train. Those wheels still exist and carry the same

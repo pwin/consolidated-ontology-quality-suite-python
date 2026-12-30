@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
+import semops_system as so
 from rdflib import Graph
 
 from . import config
@@ -28,9 +29,7 @@ from .checks.literal_typing import run_literal_typing_check
 from .checks.merge import ResultRow, build_unified_results, merge_across_stages
 from .checks.registry import Registry
 from .checks.runner import load_graph
-from .checks.shacl_native_runner import rdfs_closure, run_shacl_native_rows
-from .checks.shacl_native_runner import available as native_shacl_available
-from .checks.shapes import load_shapes_graph
+from .checks.shacl_native_runner import rdfs_closure
 from .checks.sparql_runner import as_dirs, run_sparql_checks
 from .dataquality import data_quality
 from .docgen import build_documentation, extract_ontology_data
@@ -146,13 +145,16 @@ def run_registry_suite_on_graph(
     from file paths first) and ``run_data_stage`` (which already has the
     aggregate data(+ontology) graph in memory).
 
+    The checks run in SemOps System (https://github.com/pwin/SemopsSystem): one
+    `so.check_text` call runs the shapes on its SHACL engine and the portable
+    queries on HOLOS, and merges the findings. Up to suite 0.33 this function
+    ran the two arms itself (`checks/shacl_native_runner.py`,
+    `checks/holos_sparql.py`) and merged them (`checks/merge.py`); SemOps gives
+    the same rows, so the suite no longer keeps a runner of its own. A
+    project's own registry, shapes or queries go to it in place of the bundled
+    ones. See "Which engine does the work" in docs/ARCHITECTURE.md.
+
     ``engine`` picks which of the two cross-validated formulations to run.
-    Both are now served by pwin's own engines, from one `semops-system` wheel
-    (https://github.com/pwin/SemopsSystem) -- the SHACL formulation by the
-    native Rust SHACL engine (`checks/shacl_native_runner.py`) and the
-    portable formulation by HOLOS (`checks/holos_sparql.py`). pyshacl is no
-    longer in the runtime path; see "Which engine does the work" in
-    docs/ARCHITECTURE.md.
 
     - ``"both"`` (default) -- the SHACL formulation *and* the portable SPARQL
       layer, as originally designed, so a check that only fires from one and
@@ -182,8 +184,8 @@ def run_registry_suite_on_graph(
     ``"sparql"`` would silently miss it -- `tests/test_check_coverage.py`
     guards against that by asserting the SHACL-only set stays empty.
     """
-    uses_shacl = engine in SHACL_ENGINES
-    shapes_graph = load_shapes_graph(shapes_dir) if uses_shacl else Graph()
+    if engine not in _SEMOPS_ENGINE:
+        raise ValueError(f"unknown engine {engine!r}; expected one of {sorted(_SEMOPS_ENGINE)}")
 
     # Checked for every engine, not only the ones that run shapes. It used to
     # sit inside the `uses_shacl` branch, so `--engine sparql --inference owlrl`
@@ -209,40 +211,75 @@ def run_registry_suite_on_graph(
     # where two graphs did -- the same defect moved one level up.
     # Same helper a stage uses, so "what does this mode mean" has one answer.
     working_graph = rdfs_closure_for(working_graph, inference)
-    # Already real triples by now, so the engine must not close it twice.
-    inference = "none"
 
-    shacl_results = Graph()
-    native_rows: Optional[List[ResultRow]] = None
-    if uses_shacl:
-        if not native_shacl_available():
-            raise RuntimeError(
-                f"--engine {engine} needs the SHACL engine, which comes from "
-                "`semops-system` (https://github.com/pwin/SemopsSystem) -- it "
-                "is a runtime dependency, so `uv sync` installs it; pass "
-                "--engine sparql to run the portable formulation alone. See "
-                "checks/shacl_native_runner.py's module docstring."
-            )
-        # Structured results, not a report graph: the round-trip through 180 MB
-        # of Turtle was 62% of end-to-end time on a large run. See
-        # shacl_native_runner.run_shacl_native_rows.
-        _conforms, native_rows, _text = run_shacl_native_rows(
-            working_graph, shapes_graph, registry, inference=inference
-        )
+    # The checks themselves are SemOps System's: one `so.check_text` call runs
+    # the shapes on its SHACL engine, the queries on HOLOS, the literal-typing
+    # check (DAT-001, under every engine, as it always ran here), and merges the
+    # findings. On every fixture in examples/ and under every engine it gives
+    # the rows this function used to build from the two arms itself, field for
+    # field (pwin/SemopsSystem#177), apart from blank-node labels quoted inside
+    # a value, which neither side can keep stable.
+    #
+    # A project's own registry, shapes or queries go with it, each in place of
+    # the bundled one, as `--registry`, `--shapes` and `--sparql-dir` say.
+    custom = {}
+    if registry.path is not None and Path(registry.path).resolve() != Path(config.DEFAULT_REGISTRY_PATH).resolve():
+        custom["registry"] = str(registry.path)
+    if Path(shapes_dir).resolve() != Path(config.DEFAULT_SHAPES_DIR).resolve():
+        custom["shapes"] = str(shapes_dir)
+    roots = [Path(d) for d in as_dirs(sparql_dir)]
+    if [r.resolve() for r in roots] != [Path(config.DEFAULT_SPARQL_DIR).resolve()]:
+        custom["sparql"] = [str(r) for r in roots]
+    run = so.check_text(
+        working_graph.serialize(format="nt"),
+        "nt",
+        engine=_SEMOPS_ENGINE[engine],
+        checks=[c for c in registry.all_ids() if c not in CHECKED_ELSEWHERE],
+        **custom,
+    )
+    rows = [_row(f) for f in run["findings"]]
+    # rdflib rewrites some ill-typed literals as it parses (`"yes"^^xsd:boolean`
+    # becomes `false`), so the N-Triples SemOps reads carry a valid form and its
+    # DAT-001 cannot see them. This suite's own pass reads rdflib's ill-typed
+    # flag instead (checks/literal_typing.py), and its rows merge with SemOps's,
+    # as they did with the two arms'. Handing SemOps the authored files, so its
+    # DAT-001 reads the bytes as written, is the way to retire this.
+    literal_rows = build_unified_results(
+        Graph(), Graph(), registry, None,
+        extra_results=[(run_literal_typing_check(working_graph), LITERAL_TYPING_SOURCE)],
+    )
+    return merge_across_stages(rows + literal_rows)
 
-    sparql_results = Graph()
-    if engine in SPARQL_ENGINES:
-        sparql_results, _outcomes = run_sparql_checks(working_graph, sparql_dir)
 
-    # Runs under every engine, deliberately: it covers a blind spot of the
-    # *check formulations* (a regex over a lexical form rdflib may already
-    # have rewritten -- see checks/literal_typing.py), not of one engine, so
-    # excluding it from any one engine would reintroduce exactly the kind of
-    # engine-dependent finding set --engine is not supposed to change.
-    extra_results = [(run_literal_typing_check(working_graph), LITERAL_TYPING_SOURCE)]
-    return build_unified_results(
-        shacl_results, sparql_results, registry, shapes_graph,
-        extra_results=extra_results, shacl_rows=native_rows,
+#: The suite's `--engine` names, as SemOps System's.
+_SEMOPS_ENGINE = {"both": "both", "native+sparql": "both", "sparql": "sparql", "shacl": "shacl", "native": "shacl"}
+
+#: Checks in the registry this stage leaves to others: REA-005 and REA-006 come
+#: from the OWL 2 RL closure in the ontology stage, REA-010 to REA-012 from its
+#: profile checker (opt-in, `--profile`), REA-020 to REA-022 from its external
+#: reasoner, and VOC-001 is run by the VS Code extension, not here.
+CHECKED_ELSEWHERE = frozenset({
+    "REA-005", "REA-006", "REA-010", "REA-011", "REA-012", "REA-020", "REA-021", "REA-022", "VOC-001",
+})
+
+
+def _row(finding: dict) -> ResultRow:
+    """A finding from `so.check_text` as this suite's row."""
+    return ResultRow(
+        check_id=finding["check_id"],
+        category=finding["category"],
+        title=finding["title"],
+        severity=finding["severity"],
+        focus_node=finding["focus_node"],
+        path=finding["path"],
+        value=finding["value"],
+        message=finding["message"],
+        remediation=finding["remediation"],
+        sources=list(finding["sources"]),
+        source_file=finding["source_file"],
+        line=finding["line"],
+        focus_is_blank=finding["focus_is_blank"],
+        declared_severity=finding["declared_severity"],
     )
 
 
