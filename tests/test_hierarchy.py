@@ -30,7 +30,6 @@ from rdflib.namespace import OWL, RDF, RDFS
 from ontology_suite import hierarchy
 from ontology_suite.dataquality import data_quality
 from ontology_suite.ontologyeval import ontology_evaluation
-from ontology_suite.reasoning import profile
 from ontology_suite.reasoning.sampling import sample_graph
 from ontology_suite.sketch import ontology_quality
 from ontology_suite.versioning import diff as versioning_diff
@@ -255,17 +254,6 @@ def test_cbd_matches_the_recursive_form_on_real_fixtures():
             assert want == got, f"{relative}: CBD of {subject} differs"
             checked += 1
     assert checked > 200, f"only {checked} subjects checked -- fixtures may have shrunk"
-
-
-def test_readable_subject_survives_a_long_blank_node_chain():
-    graph = Graph()
-    nodes = [BNode() for _ in range(DEEP)]
-    named = URIRef(f"{EX}Named")
-    graph.add((named, RDF.first, nodes[0]))
-    for i in range(DEEP - 1):
-        graph.add((nodes[i], RDF.first, nodes[i + 1]))
-
-    assert profile._readable_subject(graph, nodes[-1]) == named
 
 
 def test_the_recursion_limit_is_left_alone():

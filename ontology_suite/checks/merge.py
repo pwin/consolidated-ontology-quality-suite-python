@@ -415,6 +415,27 @@ def _anonymous_key(row: ResultRow, seen: Dict[tuple, int]) -> tuple:
     return (row.check_id, "<anonymous>", row.path, row.value, ordinal)
 
 
+def row_from_semops(finding: dict) -> ResultRow:
+    """A finding from SemOps System's `so.check` or `so.check_text` as this suite's
+    row: the two carry the same fields, by design."""
+    return ResultRow(
+        check_id=finding["check_id"],
+        category=finding["category"],
+        title=finding["title"],
+        severity=finding["severity"],
+        focus_node=finding["focus_node"],
+        path=finding["path"],
+        value=finding["value"],
+        message=finding["message"],
+        remediation=finding["remediation"],
+        sources=list(finding["sources"]),
+        source_file=finding["source_file"],
+        line=finding["line"],
+        focus_is_blank=finding["focus_is_blank"],
+        declared_severity=finding["declared_severity"],
+    )
+
+
 def merge_across_stages(rows: Sequence[ResultRow]) -> List[ResultRow]:
     """Merge rows that separate stages produced for one finding.
 

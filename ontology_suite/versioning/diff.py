@@ -1,9 +1,8 @@
 """Compares two versions of an OWL2 ontology and classifies the change using
 a semantic-versioning-style heuristic (MAJOR/MINOR/PATCH/NONE).
 
-This is deliberately a heuristic, not a formal compatibility proof -- same
-spirit as ``reasoning/profile.py``'s OWL2 profile checker and the rest of
-this suite's lint-style checks. See ``docs/VERSIONING.md`` for the exact
+This is deliberately a heuristic, not a formal compatibility proof -- in the
+spirit of this suite's lint-style checks. See ``docs/VERSIONING.md`` for the exact
 rules and their rationale. In short:
 
   MAJOR (breaking) -- anything a consumer relying on the old ontology could

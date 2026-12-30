@@ -26,7 +26,7 @@ from rdflib import Graph
 from . import config
 from .checks.literal_typing import SOURCE_LABEL as LITERAL_TYPING_SOURCE
 from .checks.literal_typing import run_literal_typing_check
-from .checks.merge import ResultRow, build_unified_results, merge_across_stages
+from .checks.merge import ResultRow, build_unified_results, merge_across_stages, row_from_semops
 from .checks.registry import Registry
 from .checks.runner import load_graph
 from .checks.shacl_native_runner import rdfs_closure
@@ -36,7 +36,7 @@ from .docgen import build_documentation, extract_ontology_data
 from .docgen import class_diagrams as class_diagrams_module
 from .docgen import diagrams as docgen_diagrams
 from .ontologyeval import ontology_evaluation
-from .reasoning import consistency, profile
+from .reasoning import consistency
 from .reasoning.sampling import sample_graph
 from .sketch import bind_analysis, graph_quality, ontology_quality, prefix_alignment, tarql_visualiser
 from .triplify import discovery, tarka
@@ -237,7 +237,7 @@ def run_registry_suite_on_graph(
         checks=[c for c in registry.all_ids() if c not in CHECKED_ELSEWHERE],
         **custom,
     )
-    rows = [_row(f) for f in run["findings"]]
+    rows = [row_from_semops(f) for f in run["findings"]]
     # rdflib rewrites some ill-typed literals as it parses (`"yes"^^xsd:boolean`
     # becomes `false`), so the N-Triples SemOps reads carry a valid form and its
     # DAT-001 cannot see them. This suite's own pass reads rdflib's ill-typed
@@ -251,6 +251,9 @@ def run_registry_suite_on_graph(
     return merge_across_stages(rows + literal_rows)
 
 
+#: The OWL 2 profiles `--profile` takes, and the check that reports each.
+PROFILE_CHECK = {"EL": "REA-010", "QL": "REA-011", "RL": "REA-012"}
+
 #: The suite's `--engine` names, as SemOps System's.
 _SEMOPS_ENGINE = {"both": "both", "native+sparql": "both", "sparql": "sparql", "shacl": "shacl", "native": "shacl"}
 
@@ -263,24 +266,6 @@ CHECKED_ELSEWHERE = frozenset({
 })
 
 
-def _row(finding: dict) -> ResultRow:
-    """A finding from `so.check_text` as this suite's row."""
-    return ResultRow(
-        check_id=finding["check_id"],
-        category=finding["category"],
-        title=finding["title"],
-        severity=finding["severity"],
-        focus_node=finding["focus_node"],
-        path=finding["path"],
-        value=finding["value"],
-        message=finding["message"],
-        remediation=finding["remediation"],
-        sources=list(finding["sources"]),
-        source_file=finding["source_file"],
-        line=finding["line"],
-        focus_is_blank=finding["focus_is_blank"],
-        declared_severity=finding["declared_severity"],
-    )
 
 
 def format_import_report(path: str | Path, report: dict) -> str:
@@ -442,8 +427,17 @@ def run_ontology_stage(
     schema = ontology_evaluation.collect_schema(graph)
     metrics = ontology_evaluation.compute_metrics(schema)
 
-    profile_report = profile.check_profiles(graph, profiles=profiles)
-    rows = profile.profile_report_to_rows(profile_report)
+    # REA-010 to REA-012 from SemOps System's OWL 2 profile checker, which applies
+    # the W3C profiles' grammar exactly: each finding names the axiom and the
+    # rule it breaks. Up to suite 0.34 they came from a heuristic of this
+    # suite's own (reasoning/profile.py), which flagged constructs by name and
+    # got some wrong (OWL 2 EL allows disjointness and functional data
+    # properties). Opt-in, as before: only the profiles asked for.
+    profile_ids = [PROFILE_CHECK[p] for p in profiles if p in PROFILE_CHECK]
+    rows: List[ResultRow] = []
+    if profile_ids:
+        run = so.check_text(graph.serialize(format="nt"), "nt", checks=profile_ids)
+        rows = [row_from_semops(f) for f in run["findings"]]
 
     if registry is not None and reasoner != "none":
         rows += consistency.run_consistency_checks(graph, registry, sparql_root, reasoner=reasoner)
@@ -456,7 +450,6 @@ def run_ontology_stage(
             "graph": graph,
             "import_report": import_report,
             "metrics": metrics,
-            "profile_report": profile_report,
         },
     )
 

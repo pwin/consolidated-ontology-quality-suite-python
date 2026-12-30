@@ -5,10 +5,11 @@ disjoint-class membership only implied via a subclass chain), not just
 directly-asserted ones.
 
 This is sound (every finding is a genuine entailment) but not complete for
-full OWL2 DL: OWL 2 RL is deliberately a tractable fragment (see
-``reasoning/profile.py``) -- a class can be genuinely unsatisfiable in full
-OWL2 DL without any RL rule ever firing. Pair with ``external_backend.py`` for
-a real DL reasoner when that matters.
+full OWL2 DL: OWL 2 RL is deliberately a tractable fragment -- a class can be
+genuinely unsatisfiable in full OWL2 DL without any RL rule ever firing. The
+ontology stage pairs it with SemOps System's OWL 2 reasoning (REA-020 to
+REA-022, ``consistency.semops_reasoning_rows``), or an external DL reasoner
+(``external_backend.py``) when one is asked for.
 
 HOLOS COMPUTES THE CLOSURE, NOT ``owlrl``
 -----------------------------------------

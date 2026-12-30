@@ -53,14 +53,15 @@ def test_every_shacl_check_has_a_sparql_twin():
 
 def test_every_registered_check_is_implemented_somewhere():
     """Every id in registry.json should resolve to at least one real
-    implementation (a .rq file, a SHACL shape, or a native-Python check
-    like reasoning/profile.py's REA-01x or data_quality.py's CNF-*) -- an
+    implementation (a .rq file, a SHACL shape, or a native check, such as
+    SemOps System's REA-01x or data_quality.py's CNF-*) -- an
     id with neither is dead registry metadata, not a bug in --engine
     selection, but still worth catching."""
     native_python_ids = {
-        # reasoning/profile.py
+        # SemOps System's OWL 2 profile checker, in the ontology stage
         "REA-010", "REA-011", "REA-012",
-        # reasoning/backends/external_backend.py
+        # SemOps System's OWL 2 reasoning (reasoning/consistency.py), or an
+        # external DL reasoner (reasoning/backends/external_backend.py)
         "REA-020", "REA-021", "REA-022",
         # reasoning/backends/owlrl_backend.py::contradiction_results -- off
         # the inconsistencies HOLOS's OWL 2 RL closure reports

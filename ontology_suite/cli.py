@@ -333,7 +333,8 @@ def _exit_code(counts: dict, fail_on: str) -> int:
 def _add_common_reasoning_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--reasoner", default="auto", choices=list(REASONER_CHOICES),
-        help="reasoning backend: auto (owlrl + external if available), owlrl-only, hermit, pellet, or none",
+        help="reasoning backend: auto (owlrl + SemOps System's OWL 2 reasoning, no Java), owlrl-only, "
+             "hermit or pellet (owlrl + that external reasoner, through owlready2), or none",
     )
     p.add_argument("--fail-on", default="Violation", choices=["Violation", "Warning", "Info", "never"])
     _add_severity_policy_args(p)

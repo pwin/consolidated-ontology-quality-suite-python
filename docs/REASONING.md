@@ -2,43 +2,41 @@
 
 Two distinct questions, both handled by `ontology_suite/reasoning/`:
 
-- **"How expressive is this ontology?"** -- `reasoning/profile.py`, a
-  syntactic OWL2 EL/QL/RL profile-membership checker. No reasoner involved.
+- **"How expressive is this ontology?"** -- SemOps System's OWL 2 profile
+  checker, run by the `ontology` stage when a profile is asked for. No
+  reasoner involved.
 - **"Is this ontology (plus data) logically consistent?"** --
   `reasoning/consistency.py`, dispatching to one or two reasoning backends.
 
-## OWL2 profile membership (`reasoning/profile.py`)
+## OWL2 profile membership (SemOps System's profile checker)
 
 The OWL2 Profiles recommendation defines three tractable fragments of OWL2
 DL, each trading expressiveness for a complexity/tooling guarantee:
 
 | Profile | Guarantee | Typical engine |
 |---|---|---|
-| **EL** | Polynomial-time classification | ELK |
+| **EL** | Polynomial-time classification | ELK, or SemOps System's own EL classifier |
 | **QL** | First-order-rewritable query answering (SQL-like) | Ontop and similar OBDA tools |
-| **RL** | Rule-based reasoning | This suite's own `owlrl_backend.py`, or any OWL2 RL engine |
+| **RL** | Rule-based reasoning | HOLOS's OWL 2 RL closure, or any OWL2 RL engine |
 
-`check_profiles(graph, profiles=("EL","QL","RL"))` walks the asserted axioms
-directly and flags the well-known constructs each requested profile
-disallows -- `owl:unionOf`, `owl:complementOf`, universal (`allValuesFrom`)
-restrictions, cardinality restrictions beyond 0/1, certain property
-characteristics, and `owl:disjointWith` (for EL). This is a **heuristic,
-syntactic** approximation, not a certified conformance checker:
+From suite 0.35.0, `REA-010` (outside EL), `REA-011` (outside QL) and
+`REA-012` (outside RL) come from SemOps System's profile checker
+(`so.check_text(..., checks=["REA-010", ...])`), which applies each profile's
+grammar exactly, as the W3C recommendation writes it: every finding names the
+axiom and the rule it breaks. Up to suite 0.34 they came from a heuristic of
+this suite's own (`reasoning/profile.py`), which flagged constructs by name and
+got some wrong: OWL 2 EL allows `owl:disjointWith` and functional data
+properties, which it reported as outside EL.
 
-- **Off by default.** The CLI defaults `profiles` to `()` -- no profile is
-  checked, and no `REA-010`/`011`/`012` findings appear at all, unless you
-  explicitly opt in with `--profile EL` / `--profile QL` / `--profile RL`
-  (repeatable) on `ontology-quality-suite ontology` or `ontology-quality-suite run`. The
-  ontology is assumed to be full OWL2 DL by default -- the common case,
-  needing no profile-violation noise; ask for a specific profile only when
-  you actually care whether the ontology fits it (e.g. before feeding it to
-  ELK, ask `--profile EL`).
-- It does not do full grammar-position analysis (e.g. QL's precise rules
-  about which side of a subclass axiom a construct may appear on) beyond
-  the few positions this suite specifically checks.
-- It does not resolve `owl:imports` itself -- pass in the already-merged
-  graph if imports should count (the `ontology` pipeline stage does this
-  via `ontology_evaluation.resolve_imports` before calling it).
+- **Off by default.** No profile is checked, and no `REA-010`/`011`/`012`
+  findings appear at all, unless you explicitly opt in with `--profile EL` /
+  `--profile QL` / `--profile RL` (repeatable) on `ontology-quality-suite
+  ontology` or `ontology-quality-suite run`. The ontology is assumed to be full
+  OWL2 DL by default -- the common case, needing no profile-violation noise;
+  ask for a specific profile only when you actually care whether the ontology
+  fits it (e.g. before feeding it to ELK, ask `--profile EL`).
+- It reads the merged graph, imports included, as the `ontology` stage builds
+  it.
 - **Exceeding a profile is not a defect.** `REA-010`/`011`/`012` are
   `Info`-severity by convention -- most ontologies are deliberately full
   OWL2 DL, and gist-style ontologies routinely use `gist:Category`
@@ -46,15 +44,10 @@ syntactic** approximation, not a certified conformance checker:
   outside EL/QL/RL. Treat these findings as an expressiveness *report*, not
   a to-do list, unless you specifically need one of these profiles' tooling.
 
-If you need a certified answer (e.g. before feeding an ontology to ELK),
-pair this suite with the real profile checker that ships with your DL
-reasoner of choice -- this heuristic is meant to give a fast, dependency-free
-first read, not replace one.
-
 ## Consistency checking (`reasoning/consistency.py`)
 
-Two backends, always attempted in this order unless `--reasoner` says
-otherwise:
+The OWL 2 RL closure always runs, then, unless `--reasoner` says otherwise,
+SemOps System's OWL 2 reasoning:
 
 ### 1. `reasoning/backends/owlrl_backend.py` -- always on
 
@@ -116,7 +109,27 @@ One subtlety worth knowing if you extend the reasoning-category checks:
 for the fix, and `docs/EXTENDING.md`'s note on testing new checks -- this
 exact bug shipped once already).
 
-### 2. `reasoning/backends/external_backend.py` -- optional, best-effort
+### 2. SemOps System's OWL 2 reasoning -- the default
+
+From suite 0.35.0, `--reasoner auto` runs REA-020 to REA-022 from SemOps
+System's own OWL 2 reasoning (`reasoning/consistency.py`'s
+`semops_reasoning_rows`, one `so.check_text` call):
+
+- its OWL 2 bounds decide whether the ontology and its individuals are
+  consistent -> `REA-020` (`Violation`) when they are not;
+- its OWL 2 EL classifier finds unsatisfiable named classes -> `REA-021` per
+  class (`Violation`);
+- what it leaves undecided (axioms outside OWL 2 EL that bear on a class) ->
+  `REA-022` (`Info`), naming the reasons.
+
+It needs no Java and gives the same answer on every run. The external
+reasoner below did not: whether HermiT ran at all followed `PYTHONHASHSEED`
+(the SemOps Manual measures it, C14.06 and C14.08). On the fixtures in
+`examples/`, where HermiT degraded to `REA-022`, SemOps names the classes:
+`acme:Contractor`, the stress fixture's `ContraA`, `ContraB` and `ContraC`,
+and `domain.ttl`'s `Reptile`.
+
+### 3. `reasoning/backends/external_backend.py` -- optional, best-effort
 
 Uses `owlready2` (the `reasoner` extra: `uv sync --extra reasoner`) to run
 a real OWL2 DL reasoner (HermiT by default, or Pellet) -- itself a Java
@@ -165,12 +178,12 @@ if you touch this file:
    fixture that avoids the datatype so the reasoner can actually complete.
 
 `--reasoner auto` (the default across every CLI subcommand that takes
-reasoning options) always runs the OWL2-RL closure and attempts the external backend;
-`--reasoner owlrl-only` skips the external attempt entirely (useful in CI
-environments where you don't want a `REA-022` info-noise finding just
-because Java isn't installed there); `--reasoner hermit`/`--reasoner
-pellet` picks which external reasoner to attempt; `--reasoner none` skips
-reasoning entirely.
+reasoning options) runs the OWL2-RL closure and SemOps System's OWL 2
+reasoning; `--reasoner owlrl-only` runs the closure alone; `--reasoner
+hermit`/`--reasoner pellet` runs the closure and that external reasoner in
+place of SemOps System's; `--reasoner none` skips reasoning entirely.
+Up to suite 0.34, `auto` attempted the external reasoner and reported
+`REA-022` wherever Java or owlready2 was missing.
 
 ## Sampling large data graphs (`reasoning/sampling.py`)
 
