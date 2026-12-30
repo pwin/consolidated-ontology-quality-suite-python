@@ -85,11 +85,11 @@ NOT_PRODUCED_BY_THE_REGISTRY_SUITE = {
     # (the registry suite over the as-authored graph) never computes.
     # Exercised by tests/test_owl_rl_parity.py.
     "REA-005", "REA-006",
-    # reasoning/profile.py -- a syntactic OWL2 profile classification, not a
-    # graph pattern. Exercised by the `ontology` stage's profile tests.
+    # SemOps System's OWL 2 profile checker, in the `ontology` stage -- the
+    # W3C profiles' grammar, not a graph pattern.
     "REA-010", "REA-011", "REA-012",
-    # reasoning/backends/external_backend.py -- an external DL reasoner's
-    # output. Exercised by tests/test_external_reasoner.py.
+    # SemOps System's OWL 2 reasoning, or an external DL reasoner's output.
+    # Exercised by tests/test_external_reasoner.py and the ontology stage.
     "REA-020", "REA-021", "REA-022",
     # sketch/bind_analysis.py -- reads TARQL query *source*, not a graph.
     # tarql_visualiser keeps only each query's CONSTRUCT template and

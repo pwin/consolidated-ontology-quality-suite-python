@@ -2,11 +2,14 @@
 backend(s) apply, and returns a single unified ``ResultRow`` list so the
 report layer never needs to know which backend produced a finding.
 
-``owlrl_backend`` always runs (pure Python, no external process). The
-external DL-reasoner backend is additionally attempted unless explicitly
-disabled; when it isn't available (or fails), a ``REA-022`` informational
-row records that only the sound-but-incomplete owlrl checks ran, rather than
-silently saying nothing.
+``owlrl_backend`` always runs (the OWL 2 RL closure on HOLOS). The OWL 2
+reasoning checks, REA-020 to REA-022, come by default from SemOps System's own
+reasoning (`so.check`): its OWL 2 bounds decide consistency, its OWL 2 EL
+classifier finds unsatisfiable classes, and REA-022 names what it leaves
+undecided. That needs no Java and gives the same answer on every run, which the
+external reasoner did not: whether HermiT ran followed the hash seed. HermiT or
+Pellet, through owlready2, run only when asked for (`--reasoner hermit` or
+`pellet`), as the extra they now are.
 """
 from __future__ import annotations
 
@@ -17,7 +20,9 @@ from typing import List
 
 from rdflib import Graph
 
-from ..checks.merge import ResultRow
+import semops_system as so
+
+from ..checks.merge import ResultRow, row_from_semops
 from ..checks.registry import Registry
 from .backends import external_backend, owlrl_backend
 
@@ -33,9 +38,11 @@ def run_consistency_checks(
     """Run the reasoning/consistency layer over ``graph``.
 
     ``reasoner``:
-      - ``"auto"``       -- owlrl always, plus HermiT via owlready2 if available
-      - ``"owlrl-only"``  -- owlrl only, skip the external-reasoner attempt entirely
-      - ``"hermit"`` / ``"pellet"`` -- owlrl plus that specific external reasoner
+      - ``"auto"``       -- owlrl always, plus SemOps System's OWL 2 reasoning
+        (REA-020 to REA-022, no Java)
+      - ``"owlrl-only"``  -- owlrl only
+      - ``"hermit"`` / ``"pellet"`` -- owlrl plus that external reasoner, through
+        owlready2, in place of SemOps System's reasoning
       - ``"none"``        -- skip all reasoning (registry/SPARQL checks elsewhere are unaffected)
     """
     if reasoner not in REASONER_CHOICES:
@@ -73,6 +80,10 @@ def run_consistency_checks(
     if reasoner == "owlrl-only":
         return rows
 
+    if reasoner == "auto":
+        rows.extend(semops_reasoning_rows(graph))
+        return rows
+
     backend_name = "pellet" if reasoner == "pellet" else "hermit"
     external_rows = external_backend.run_external_reasoner(graph, reasoner=backend_name)
     if external_rows is None:
@@ -81,3 +92,13 @@ def run_consistency_checks(
         rows.extend(external_rows)
 
     return rows
+
+
+#: The OWL 2 reasoning checks SemOps System runs natively.
+SEMOPS_REASONING = ("REA-020", "REA-021", "REA-022")
+
+
+def semops_reasoning_rows(graph: Graph) -> List[ResultRow]:
+    """REA-020 to REA-022 from SemOps System's own OWL 2 reasoning over ``graph``."""
+    run = so.check_text(graph.serialize(format="nt"), "nt", checks=list(SEMOPS_REASONING))
+    return [row_from_semops(f) for f in run["findings"]]
