@@ -82,3 +82,31 @@ def test_a_registry_that_names_every_query_is_unchanged(tmp_path):
     assert rows
     assert all(r.check_id is not None for r in rows)
     assert not {r.check_id for r in rows} & CHECKED_ELSEWHERE
+
+
+# An employee who works in a department nothing describes: STR-006 (an untyped object) and
+# DAT-002 (a dangling reference) both report the same focus, path and value.
+TWO_CHECKS_ONE_TRIPLE = """
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix ex: <https://example.org/> .
+ex: a owl:Ontology .
+ex:worksIn a owl:ObjectProperty .
+ex:alice ex:worksIn ex:ENG .
+"""
+
+
+def test_two_unmapped_checks_on_one_triple_stay_two_findings(tmp_path):
+    """pwin/SemopsSystem#187: with the registry naming neither check, both findings are
+    UNMAPPED with one focus, path and value. SemOps keeps them apart; this suite's merge
+    across stages used to fold them into one again."""
+    registry, project = _project(tmp_path)
+    g = Graph()
+    g.parse(data=TWO_CHECKS_ONE_TRIPLE, format="turtle")
+    rows = run_registry_suite_on_graph(g, registry, sparql_dir=[project, config.DEFAULT_SPARQL_DIR],
+                                       engine="sparql")
+    on_triple = [r for r in rows if r.check_id is None and r.focus_node == "https://example.org/alice"
+                 and r.value == "https://example.org/ENG"]
+    messages = [r.message for r in on_triple]
+    assert any("never given an rdf:type" in m for m in messages), messages
+    assert any("dangling" in m for m in messages), messages
+    assert len(set(messages)) == len(messages), "each check's finding keeps its own message"

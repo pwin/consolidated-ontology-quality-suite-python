@@ -713,13 +713,14 @@ adds a check or improves a piece of advice reaches you automatically. Copy
 the suite's entries into your own file instead and they freeze at the
 version you copied, silently and for ever.
 
-Passing an unmerged fragment is quiet and costs more than the missing
-titles. Measured on `examples/riverside_library/`, where the correct
-invocation reports 60 findings, passing only the four-entry fragment reports
-**58** -- 54 of them `UNMAPPED`, and two gone altogether, because once every
-suite finding carries the same id the deduplication key collapses findings
-that differed only by which check produced them. A configuration mistake
-reduces the count.
+Passing an unmerged fragment is quiet, and costs every title and remediation
+the suite's checks had. Measured on `examples/riverside_library/`, where the
+correct invocation reports 60 findings, passing only the four-entry fragment
+reports 60 too -- 56 of them `UNMAPPED`, with no title and no remediation. Up
+to 0.35.1 it reported **58**, two gone altogether, because once every suite
+finding carried the same id the deduplication key collapsed findings that
+differed only by which check produced them. From 0.35.2 each `UNMAPPED`
+finding is kept apart by the query or shape it came from.
 
 After any change to the suite's own registry, regenerate the catalogue:
 `python docs/generate_checks_md.py`.

@@ -1197,23 +1197,23 @@ them.</p>
 <article class="check sev-violation" id="REA-020">
 <header class="check-head">
 <span class="cid">REA-020</span>
-<h4>Ontology found inconsistent by an external DL reasoner</h4>
+<h4>Ontology found inconsistent by OWL2 reasoning</h4>
 <span class="pill pill-violation">Violation</span>
 </header>
-<p class="metric">external DL reasoner consistency</p>
-<p class="desc">A full OWL2 DL reasoner (HermiT/Pellet via owlready2, or another configured backend) reported the ontology (plus data, if included) as logically inconsistent -- there is no model that satisfies every axiom simultaneously.</p>
-<p class="fix"><span class="fix-label">Fix</span>Consult the reasoner's explanation (owlready2 exposes justification support) to find the minimal contradicting axiom set; the pattern-based REA-00x checks over the OWL2-RL closure may already surface part of the same contradiction.</p>
+<p class="metric">OWL2 DL consistency</p>
+<p class="desc">OWL2 reasoning found the ontology (plus data, if included) logically inconsistent -- there is no model that satisfies every axiom simultaneously. By default the reasoning is SemOps System's own, its OWL2 bounds and OWL2 EL classification, both sound; or a full OWL2 DL reasoner (HermiT/Pellet via owlready2) when one is asked for by name.</p>
+<p class="fix"><span class="fix-label">Fix</span>Find the minimal contradicting axiom set: the finding's message says what the reasoning derived, a DL reasoner's explanation narrows it further (owlready2 exposes justification support, and `robot explain` gives HermiT's), and the pattern-based REA-00x checks over the OWL2-RL closure may already surface part of the same contradiction.</p>
 <div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
 </article>
 <article class="check sev-violation" id="REA-021">
 <header class="check-head">
 <span class="cid">REA-021</span>
-<h4>Class found unsatisfiable by an external DL reasoner</h4>
+<h4>Class found unsatisfiable by OWL2 reasoning</h4>
 <span class="pill pill-violation">Violation</span>
 </header>
-<p class="metric">external DL reasoner consistency</p>
-<p class="desc">A full OWL2 DL reasoner determined that a named class can never have any instances given the ontology's axioms (it is equivalent to owl:Nothing), independent of whether any individual is actually asserted a member of it.</p>
+<p class="metric">OWL2 class satisfiability</p>
+<p class="desc">OWL2 reasoning determined that a named class can never have any instances given the ontology's axioms (it is equivalent to owl:Nothing), independent of whether any individual is actually asserted a member of it. By default this is SemOps System's OWL2 EL classification, sound for any ontology and complete within OWL2 EL; or a full OWL2 DL reasoner (HermiT/Pellet via owlready2) when one is asked for by name.</p>
 <p class="fix"><span class="fix-label">Fix</span>Review the class's superclass/disjointness/restriction axioms for a direct contradiction (e.g. disjoint with an ancestor, or a restriction requiring an unsatisfiable filler).</p>
 <div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
@@ -1221,12 +1221,12 @@ them.</p>
 <article class="check sev-info" id="REA-022">
 <header class="check-head">
 <span class="cid">REA-022</span>
-<h4>External DL reasoner unavailable -- only the OWL2-RL closure checks ran</h4>
+<h4>OWL2 DL reasoning incomplete -- some questions left undecided</h4>
 <span class="pill pill-info">Info</span>
 </header>
-<p class="metric">external DL reasoner availability</p>
-<p class="desc">No external OWL2 DL reasoner (owlready2 + HermiT/Pellet, or a configured ELK endpoint) was available in this environment, so only the always-on RDFS/OWL2-RL closure and pattern checks (REA-001..004, LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be genuinely unsatisfiable without any of them firing.</p>
-<p class="fix"><span class="fix-label">Fix</span>Install owlready2 plus a Java reasoner (HermiT ships with owlready2's default `sync_reasoner()`) if you need complete OWL2 DL consistency/satisfiability checking; see docs/REASONING.md.</p>
+<p class="metric">OWL2 DL reasoning completeness</p>
+<p class="desc">The reasoning that ran could not settle every OWL2 DL question, so a class can be genuinely unsatisfiable, or the ontology inconsistent, without REA-020 or REA-021 firing. Either SemOps System's own reasoning, complete within OWL2 EL and bounded beyond it, left the ontology's consistency or a class's satisfiability undecided, because some axioms are outside what it decides; or a full OWL2 DL reasoner was asked for and could not run, so only the always-on RDFS/OWL2-RL closure and pattern checks (REA-001..004, LOG-001..007) ran. Everything that did run is sound.</p>
+<p class="fix"><span class="fix-label">Fix</span>The message says which it was. To settle what was left undecided, run a full OWL2 DL reasoner: `--reasoner hermit` in the Ontology Quality Suite, or `robot reason --reasoner hermit`. HermiT and Pellet run on Java, so when one was asked for and could not start, install a Java runtime and put it on PATH; see the suite's docs/REASONING.md.</p>
 <div class="check-foot"><span class="badge badge-native">Python</span></div>
 <p class="src">no query file &mdash; emitted directly as a ResultRow</p>
 </article>
