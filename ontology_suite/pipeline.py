@@ -30,7 +30,7 @@ from .checks.merge import ResultRow, build_unified_results, merge_across_stages,
 from .checks.registry import Registry
 from .checks.runner import load_graph
 from .checks.shacl_native_runner import rdfs_closure
-from .checks.sparql_runner import as_dirs, run_sparql_checks
+from .checks.sparql_runner import as_dirs, discover_queries, run_sparql_checks
 from .dataquality import data_quality
 from .docgen import build_documentation, extract_ontology_data
 from .docgen import class_diagrams as class_diagrams_module
@@ -230,14 +230,21 @@ def run_registry_suite_on_graph(
     roots = [Path(d) for d in as_dirs(sparql_dir)]
     if [r.resolve() for r in roots] != [Path(config.DEFAULT_SPARQL_DIR).resolve()]:
         custom["sparql"] = [str(r) for r in roots]
+    # The checks this stage owns are named, so SemOps leaves the others' to them. But a
+    # name is a registry id, and SemOps keeps only named findings: a query the registry
+    # has no entry for would not run, and nothing would say so (issue #18). Up to 0.33 it
+    # ran and came back UNMAPPED, which says what is wrong. So when a query folder holds
+    # one, nothing is named, and the other stages' checks are dropped from the rows.
+    owned = [c for c in registry.all_ids() if c not in CHECKED_ELSEWHERE]
+    unmapped = {q.stem for q in discover_queries(roots)} - set(registry.all_ids())
     run = so.check_text(
         working_graph.serialize(format="nt"),
         "nt",
         engine=_SEMOPS_ENGINE[engine],
-        checks=[c for c in registry.all_ids() if c not in CHECKED_ELSEWHERE],
+        checks=None if unmapped else owned,
         **custom,
     )
-    rows = [row_from_semops(f) for f in run["findings"]]
+    rows = [row_from_semops(f) for f in run["findings"] if f["check_id"] not in CHECKED_ELSEWHERE]
     # rdflib rewrites some ill-typed literals as it parses (`"yes"^^xsd:boolean`
     # becomes `false`), so the N-Triples SemOps reads carry a valid form and its
     # DAT-001 cannot see them. This suite's own pass reads rdflib's ill-typed
