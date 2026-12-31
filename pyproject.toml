@@ -1,6 +1,6 @@
 [project]
 name = "ontology-quality-suite"
-version = "0.35.2"
+version = "0.35.3"
 description = "Ontology Quality Suite -- assess OWL2 DL/RL/QL ontologies, TARQL/oxi-gen CONSTRUCT-query sketches, and the RDF data graphs they triplify -- structural, logical, documentation, efficiency, style, data quality, OWL2 profile membership, and reasoner-based consistency -- plus ontology-version and TARQL/ontology consistency checking with suggested repair diffs, locally or against a live Fuseki triplestore."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
@@ -77,8 +77,10 @@ dependencies = [
     # answers an aggregate under FROM from the graph FROM names (pwin/SemopsSystem#153).
     # 0.39.0 takes checks=, registry=, shapes= and sparql= (#177), which the checks stage
     # uses; 0.39.1 carries REA-020 to REA-022's registry text for both kinds of reasoning
-    # (pwin/SemopsSystem#188), which test_embedded_registry_parity holds this copy to.
-    "semops-system>=0.39.1,<0.40",
+    # (pwin/SemopsSystem#188), which test_embedded_registry_parity holds this copy to; 0.39.2
+    # writes each CONSTRUCT triple once (pwin/SemopsSystem#183, #156), and the checks stage
+    # reads its results through CONSTRUCT (checks/holos_sparql.py).
+    "semops-system>=0.39.2,<0.40",
     "pandas>=2.0.0",
     "matplotlib>=3.7.0",
     "tabulate>=0.9.0",
