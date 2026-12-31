@@ -456,11 +456,18 @@ def merge_across_stages(rows: Sequence[ResultRow]) -> List[ResultRow]:
     re-keying them here would pair up rows that the within-call logic
     deliberately kept apart. Order is otherwise preserved, since the stage
     sorts its own output afterwards.
+
+    Rows with no check id (`UNMAPPED`: the registry has no entry for the query
+    or shape) pass through too. Nothing in the row says which check made it, so
+    two checks' findings on one triple would key alike here and merge into one,
+    keeping one message. SemOps System tells them apart by the query or shape
+    each came from, and has already merged within the stage
+    (pwin/SemopsSystem#187).
     """
     merged: Dict[tuple, ResultRow] = {}
     out: List[ResultRow] = []
     for row in rows:
-        if row.focus_is_blank:
+        if row.focus_is_blank or row.check_id is None:
             out.append(row)
             continue
         key = (row.check_id, row.focus_node, row.path, row.value)

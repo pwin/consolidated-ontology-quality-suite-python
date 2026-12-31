@@ -86,13 +86,15 @@ rather than passed instead of them. Merge at run time from
 you own; copying the suite's entries into your file works today and then
 freezes them at the version you copied, silently, for ever.
 
-Passing an unmerged project registry is quiet and costs more than the missing
-titles. Measured on `examples/riverside_library/`, where the correct
-invocation reports 60 findings: passing only the four-entry fragment reports
-**58**, with 54 of them `UNMAPPED`. Two findings disappear outright, because
-once every suite finding carries the same id the dedup key
-`(check_id, focus_node, path, value)` collapses rows that differed only by
-which check produced them. A configuration mistake reduces the count.
+Passing an unmerged project registry is quiet, and costs every title and
+remediation the suite's checks had. Measured on `examples/riverside_library/`,
+where the correct invocation reports 60 findings: passing only the four-entry
+fragment reports 60 too, but 56 of them `UNMAPPED`. Up to 0.35.1 it reported
+**58**: once every suite finding carried the same id, the dedup key
+`(check_id, focus_node, path, value)` collapsed rows that differed only by
+which check produced them, so a configuration mistake reduced the count. From
+0.35.2 an `UNMAPPED` row is kept apart by the query or shape it came from
+(pwin/SemopsSystem#187).
 
 The warning exists because a narrow run is sometimes exactly right -- a
 harness that runs one tree at a time on purpose -- and the problem was never
@@ -342,7 +344,7 @@ in full, and quotes only measured output: the standard checks alone report 56
 findings on the fixture and the same run with the house rules reports 60.
 
 It also demonstrates the two quiet ways to get this wrong -- an unmerged
-`--registry` (58 findings, 54 `UNMAPPED`, two lost) and a forgotten
+`--registry` (60 findings, 56 `UNMAPPED`; 58 up to 0.35.1, two lost) and a forgotten
 `--sparql @builtin` (4 findings and a green-looking run) -- with the real
 output of each, because both look like success.
 

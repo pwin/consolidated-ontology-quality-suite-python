@@ -13,6 +13,8 @@ RL rule fires.
 """
 from __future__ import annotations
 
+import functools
+import json
 import re
 import tempfile
 from pathlib import Path
@@ -26,7 +28,22 @@ from rdflib import Graph
 # than spelled again here -- these two rows and `cli`'s namespace filter
 # disagreeing about it is the defect that dropped REA-022 from every
 # scoped run.
+from ... import config
 from ...checks.merge import RUN_LEVEL_FOCUS, ResultRow
+
+
+@functools.lru_cache(maxsize=None)
+def _registry_text(check_id: str) -> tuple[str, str]:
+    """The bundled registry's title and remediation for one of REA-020 to REA-022.
+
+    The default reasoner, SemOps System's, reports these three with the registry's text, so a
+    row from HermiT takes the same text and the two read as one check. The rows here used to
+    spell their own, written when HermiT was the default, and kept doing so after the registry
+    moved on (pwin/SemopsSystem#188).
+    """
+    registry = json.loads(Path(config.DEFAULT_REGISTRY_PATH).read_text(encoding="utf-8"))
+    check = next(c for c in registry["checks"] if c["id"] == check_id)
+    return check["title"], check["remediation"]
 
 
 def available() -> bool:
@@ -41,7 +58,7 @@ def _inconsistent_ontology_row(reasoner: str) -> ResultRow:
     return ResultRow(
         check_id="REA-020",
         category="reasoning",
-        title="Ontology found inconsistent by an external DL reasoner",
+        title=_registry_text("REA-020")[0],
         severity="Violation",
         focus_node=RUN_LEVEL_FOCUS,
         path=None,
@@ -50,11 +67,7 @@ def _inconsistent_ontology_row(reasoner: str) -> ResultRow:
             "The ontology (plus data, if included) is logically inconsistent according to the "
             f"{reasoner} reasoner: no model satisfies every axiom simultaneously."
         ),
-        remediation=(
-            "Consult the reasoner's explanation/justification support to find the minimal "
-            "contradicting axiom set; owlrl's pattern-based REA-00x checks may already surface "
-            "part of the same contradiction."
-        ),
+        remediation=_registry_text("REA-020")[1],
         sources=["external-reasoner"],
     )
 
@@ -102,7 +115,7 @@ def unavailable_row(reasoner: str, detail: str) -> ResultRow:
     return ResultRow(
         check_id="REA-022",
         category="reasoning",
-        title="External DL reasoner unavailable -- only the OWL2-RL closure checks ran",
+        title=_registry_text("REA-022")[0],
         severity="Info",
         focus_node=RUN_LEVEL_FOCUS,
         path=None,
@@ -113,11 +126,7 @@ def unavailable_row(reasoner: str, detail: str) -> ResultRow:
             "LOG-001..007) ran. These are sound but not complete for full OWL2 DL -- a class can be "
             "genuinely unsatisfiable without any of them firing."
         ),
-        remediation=(
-            "Install the 'reasoner' extra (`uv sync --extra reasoner`, i.e. owlready2) and ensure a "
-            "Java runtime is on PATH if you need complete OWL2 DL consistency/satisfiability checking; "
-            "see docs/REASONING.md."
-        ),
+        remediation=_registry_text("REA-022")[1],
         sources=["external-reasoner"],
     )
 
@@ -209,13 +218,13 @@ def run_external_reasoner(graph: Graph, reasoner: str = "hermit") -> Optional[Li
             rows.append(ResultRow(
                 check_id="REA-021",
                 category="reasoning",
-                title="Class found unsatisfiable by an external DL reasoner",
+                title=_registry_text("REA-021")[0],
                 severity="Violation",
                 focus_node=str(iri),
                 path=None,
                 value=None,
                 message=f"{iri} is unsatisfiable (equivalent to owl:Nothing) according to the {reasoner} reasoner.",
-                remediation="Review the class's superclass/disjointness/restriction axioms for a direct contradiction.",
+                remediation=_registry_text("REA-021")[1],
                 sources=["external-reasoner"],
             ))
         return rows

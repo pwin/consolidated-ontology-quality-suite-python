@@ -410,18 +410,20 @@ knowing.
 ```
 
 ```
-Findings: 58 total (6 Violation, 34 Warning, 18 Info)
+Findings: 60 total (6 Violation, 36 Warning, 18 Info)
 ```
 
-Fifty-eight, not 60. `--registry` **replaces**, so the suite's 61 entries are
-simply not there. The suite's checks still run — they are found by looking in
-directories — but none of their ids resolves, so 54 findings are reported as
-`UNMAPPED`, with no title and no remediation.
+Sixty, as with the merged registry, and that is what makes it easy to miss.
+`--registry` **replaces**, so the suite's 61 entries are simply not there. The
+suite's checks still run — they are found by looking in directories — but none
+of their ids resolves, so 56 findings are reported as `UNMAPPED`, with no title
+and no remediation.
 
-Worse, **two findings disappear**. Once every suite finding carries the same id
-`UNMAPPED`, findings that differed only by which check produced them look
-identical and collapse together. A configuration mistake quietly reduced the
-count.
+Up to suite 0.35.1 it was worse: the run reported 58, because once every suite
+finding carried the same id `UNMAPPED`, findings that differed only by which
+check produced them looked identical and collapsed together. A configuration
+mistake quietly reduced the count. From 0.35.2 each `UNMAPPED` finding is kept
+apart by the query or shape it came from.
 
 The fix is step 3: give `--registry` the merged file.
 
